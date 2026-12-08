@@ -186,7 +186,12 @@ export function WeekView() {
               </button>
             </p>
             {gh.status === "error" ? (
-              <p className="mt-2 text-[15px] text-destructive">{gh.error}</p>
+              <p className="mt-2 text-[15px] text-destructive">
+                {gh.error}{" "}
+                <button className="text-foreground underline underline-offset-4" onClick={gh.retry}>
+                  Reintentar
+                </button>
+              </p>
             ) : !gh.data ? (
               <p className="mt-2 flex items-center gap-2 text-[17px] text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" /> Leyendo tu GitHub…

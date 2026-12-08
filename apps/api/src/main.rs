@@ -1,7 +1,10 @@
 mod escrow;
 mod github;
 
-use std::sync::Arc;
+use std::{
+    collections::HashSet,
+    sync::{Arc, Mutex},
+};
 
 use axum::{
     Json, Router,
@@ -18,6 +21,8 @@ struct AppState {
     http: reqwest::Client,
     escrow: escrow::Escrow,
     min_streak: u32,
+    /// Un login de GitHub cobra una sola vez por reto (el contrato ya impide repetir dirección).
+    claimed: Mutex<HashSet<(u32, String)>>,
 }
 
 struct ApiError(StatusCode, String);
@@ -39,6 +44,7 @@ async fn main() -> anyhow::Result<()> {
         http: reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build()?,
         escrow: escrow::Escrow::from_env()?,
         min_streak: std::env::var("MIN_STREAK").ok().and_then(|v| v.parse().ok()).unwrap_or(7),
+        claimed: Mutex::new(HashSet::new()),
     });
 
     let app = Router::new()
@@ -94,11 +100,18 @@ async fn claim(State(s): State<Arc<AppState>>, Json(req): Json<ClaimRequest>) ->
         ));
     }
 
-    let payout = s
-        .escrow
-        .complete(req.challenge_id, &req.user)
-        .await
-        .map_err(|e| ApiError(StatusCode::CONFLICT, e.to_string()))?;
+    let key = (req.challenge_id, activity.login.to_lowercase());
+    if !s.claimed.lock().unwrap().insert(key.clone()) {
+        return Err(ApiError(StatusCode::CONFLICT, "Esta cuenta de GitHub ya cobró este reto.".into()));
+    }
+
+    let payout = match s.escrow.complete(req.challenge_id, &req.user).await {
+        Ok(p) => p,
+        Err(e) => {
+            s.claimed.lock().unwrap().remove(&key);
+            return Err(ApiError(StatusCode::CONFLICT, e.to_string()));
+        }
+    };
 
     Ok(Json(json!({ "verified": { "github": activity.login, "streak": activity.streak }, "payout": payout })))
 }

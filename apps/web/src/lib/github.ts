@@ -18,7 +18,9 @@ export const useGithubLogin = loginStore.use;
 export const setGithubLogin = (login: string | null) => loginStore.set(login);
 
 export async function fetchActivity(login: string): Promise<GithubActivity> {
-  const res = await fetch(`${config.apiUrl}/github/${encodeURIComponent(login)}`);
+  const res = await fetch(`${config.apiUrl}/github/${encodeURIComponent(login)}`).catch(() => {
+    throw new Error("No se pudo conectar con el verificador de Aret. Puede estar despertando: probá de nuevo en unos segundos.");
+  });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? "No se pudo leer GitHub.");
   return body as GithubActivity;
@@ -28,6 +30,7 @@ type State = { status: "idle" | "loading" | "ready" | "error"; data?: GithubActi
 
 export function useGithubActivity(login: string | null) {
   const [state, setState] = useState<State>({ status: "idle" });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!login) return;
     let alive = true;
@@ -39,6 +42,7 @@ export function useGithubActivity(login: string | null) {
     return () => {
       alive = false;
     };
-  }, [login]);
-  return login ? state : { status: "idle" as const };
+  }, [login, attempt]);
+  const retry = () => setAttempt((n) => n + 1);
+  return login ? { ...state, retry } : { status: "idle" as const, retry };
 }

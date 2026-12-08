@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { CalendarDays, IdCard, Plus, Trophy } from "lucide-react";
-import { profile } from "@/lib/sample";
+import { useGithubLogin } from "@/lib/github";
 
 const nav = [
   { href: "/", label: "Mi semana", icon: CalendarDays },
@@ -31,6 +33,7 @@ export function Shell({
   aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const login = useGithubLogin();
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1265px] justify-center">
       {/* Navegación lateral (escritorio) */}
@@ -62,12 +65,15 @@ export function Shell({
           </Link>
         </div>
         <div className="flex items-center gap-3 rounded-full p-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-sm font-semibold ring-1 ring-brand/40">
-            {profile.name.split(" ").map((p) => p[0]).join("")}
-          </div>
+          {login ? (
+            // eslint-disable-next-line @next/next/no-img-element -- avatar público de GitHub
+            <img src={`https://github.com/${login}.png?size=80`} alt="" className="size-10 shrink-0 rounded-full ring-1 ring-brand/40" />
+          ) : (
+            <div className="size-10 shrink-0 rounded-full bg-card ring-1 ring-border" />
+          )}
           <div className="hidden min-w-0 xl:block">
-            <p className="truncate text-[15px] font-semibold">{profile.name}</p>
-            <p className="truncate text-[15px] text-muted-foreground">@{profile.github}</p>
+            <p className="truncate text-[15px] font-semibold">{login ?? "Sin GitHub"}</p>
+            <p className="truncate text-[15px] text-muted-foreground">{login ? `@${login}` : "Conectalo en Mi semana"}</p>
           </div>
         </div>
       </header>

@@ -162,6 +162,8 @@ export async function claimPrize(challengeId: number, user: string, github: stri
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ challenge_id: challengeId, user, github }),
+  }).catch(() => {
+    throw new Error("No se pudo conectar con el verificador de Aret. Probá de nuevo en unos segundos.");
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? "No se pudo cobrar el premio.");
