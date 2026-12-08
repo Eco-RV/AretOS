@@ -29,6 +29,8 @@ Desplegado e inicializado el 2026-12-08 con Stellar CLI 30.0.1 (soroban-sdk 30).
 
 - Reto #1, "Mantené tu racha de commits activa esta semana": 50 XLM por persona, 5 cupos, 7 días. Lo creó la cuenta `sponsor` con `scripts/crear-reto.cjs` (tx `6997d24ae93a9d932e2df95510e54601f4694adc1d87c8102605e9415f1ad3d7`).
 
+- Reto #2, "Prueba del verificador en Docker": 10 XLM, 1 cupo. Se cobró desde la imagen Docker de la API con solo las variables de `render.yaml` ([tx](https://stellar.expert/explorer/testnet/tx/61346e09590e707593ae713bfbe2bb4179d13ec23da2c167446ee0c6d63da3a1)). Ya está lleno.
+
 ## Secretos
 
 Las llaves de las cuentas de prueba y el ID del contrato están en `.env`, en la raíz del repo. Ese archivo no se sube. Las identidades del CLI viven en `.stellar/`, también fuera del repo.
