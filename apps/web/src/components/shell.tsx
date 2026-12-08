@@ -16,8 +16,8 @@ function Wordmark() {
   return (
     <Link href="/" className={`flex items-center gap-2 rounded-full pr-2 ${focus}`}>
       <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <path d="M4 26 C 12 24, 16 10, 28 6" fill="none" stroke="var(--brand)" strokeWidth="3" strokeLinecap="round" opacity="0.4" />
-        <path d="M10 26 L16 6 L22 26 M12.5 19 H19.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M3 27 L13 9 L17 15 L20 11 L29 27 Z" fill="currentColor" />
+        <circle cx="20" cy="6" r="2.4" fill="var(--brand)" />
       </svg>
       <span className="text-xl font-semibold tracking-tight [font-stretch:110%]">Aret</span>
     </Link>

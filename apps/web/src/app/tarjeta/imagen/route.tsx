@@ -56,7 +56,13 @@ export async function GET(req: NextRequest) {
         />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 30, color: "#71767b", display: "flex" }}>@{card.login}</div>
-          <div style={{ fontSize: 34, fontWeight: 700, color: "#e7e9ea", display: "flex", letterSpacing: -1 }}>Aret</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <svg viewBox="0 0 32 32" width="44" height="44">
+              <path d="M3 27 L13 9 L17 15 L20 11 L29 27 Z" fill="#e7e9ea" />
+              <circle cx="20" cy="6" r="2.4" fill={BRAND} />
+            </svg>
+            <div style={{ fontSize: 34, fontWeight: 700, color: "#e7e9ea", display: "flex", letterSpacing: -1 }}>Aret</div>
+          </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
