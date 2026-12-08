@@ -2,23 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Bike, Check, Dumbbell, Footprints, GitCommitHorizontal, Trophy } from "lucide-react";
+import { Bike, Check, Dumbbell, Footprints, GitCommitHorizontal, Loader2, Trophy } from "lucide-react";
 import { Shell } from "@/components/shell";
+import { Input } from "@/components/ui/input";
 import { WeekTrail } from "@/components/week-trail";
 import { WorkoutDialog } from "@/components/workout-dialog";
-import {
-  daysBetween,
-  goals,
-  isoDate,
-  profile,
-  repos,
-  sampleChallenges,
-  sampleWeek,
-  workoutKinds,
-  type Challenge,
-  type Day,
-  type Workout,
-} from "@/lib/sample";
+import { setGithubLogin, useGithubActivity, useGithubLogin } from "@/lib/github";
+import { goals, isoDate, sampleWeek, workoutKinds, type Day, type Workout } from "@/lib/sample";
+import { formatAmount, shortAddress, tokenSymbol, useChallenges, type OnchainChallenge } from "@/lib/stellar";
 import { useWorkouts } from "@/lib/workouts";
 
 const dayName = new Intl.DateTimeFormat("es-CR", { weekday: "long" });
@@ -40,16 +31,17 @@ function Meter({ value, max, tone }: { value: number; max: number; tone: "code" 
   );
 }
 
-export function ChallengeRow({ c, today }: { c: Challenge; today: string }) {
+function ChallengeRow({ c, now }: { c: OnchainChallenge; now: number }) {
+  const days = Math.ceil((Number(c.deadline) - now / 1000) / 86_400);
   return (
     <Link href={`/retos#reto-${c.id}`} className="block px-4 py-3 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none">
-      <p className="text-[13px] text-muted-foreground">Patrocina {c.sponsor}</p>
+      <p className="text-[13px] text-muted-foreground">Patrocina {shortAddress(c.sponsor)}</p>
       <p className="mt-0.5 text-[15px] leading-snug font-semibold">{c.title}</p>
       <p className="mt-1 text-[13px] text-muted-foreground">
         <span className="font-semibold text-brand">
-          {c.prize} {c.token}
+          {formatAmount(c.prize)} {tokenSymbol(c.token)}
         </span>{" "}
-        por persona, {c.maxWinners - c.winners} cupos libres, cierra en {daysBetween(today, c.deadline)} días
+        por persona, {c.max_winners - c.winners} cupos libres, cierra en {days} {days === 1 ? "día" : "días"}
       </p>
     </Link>
   );
@@ -62,20 +54,58 @@ function workoutText(w: Workout) {
 
 const workoutIcon = (w: Workout) => (w.kind === "gimnasio" ? Dumbbell : w.kind === "bici" ? Bike : Footprints);
 
+function ConnectGithub() {
+  const [login, setLogin] = useState("");
+  const valid = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/.test(login.trim());
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) setGithubLogin(login.trim());
+      }}
+    >
+      <h2 className="text-[28px] leading-tight font-semibold tracking-tight [font-stretch:105%]">Conectá tu GitHub para ver tu semana.</h2>
+      <p className="text-[15px] text-muted-foreground">
+        Leemos tu calendario de contribuciones para calcular la racha. Tus entrenos los registrás acá.
+      </p>
+      <div className="flex gap-2">
+        <label htmlFor="gh" className="sr-only">
+          Usuario de GitHub
+        </label>
+        <div className="relative flex-1">
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">@</span>
+          <Input id="gh" autoComplete="username" placeholder="tu-usuario" value={login} onChange={(e) => setLogin(e.target.value)} className="h-11 pl-7" />
+        </div>
+        <button
+          type="submit"
+          disabled={!valid}
+          className="h-11 rounded-full bg-foreground px-5 text-[15px] font-semibold text-background shadow-[0_0_24px_-6px_var(--brand)] disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+          Conectar GitHub
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function WeekView() {
   const [today] = useState(() => isoDate(new Date()));
   const logged = useWorkouts();
+  const login = useGithubLogin();
+  const gh = useGithubActivity(login);
+  const chain = useChallenges();
   const [celebrate, setCelebrate] = useState(false);
+  const [now] = useState(() => Date.now());
 
-  const week: Day[] = useMemo(
-    () =>
-      sampleWeek(today).map((d) => ({
-        ...d,
-        workouts: [...d.workouts, ...logged.filter((w) => w.date === d.date)],
-      })),
-    [today, logged],
-  );
-  const challenges = useMemo(() => sampleChallenges(today), [today]);
+  const week: Day[] = useMemo(() => {
+    const counts = new Map(gh.data?.last_7_days.map((d) => [d.date, d.count]) ?? []);
+    return sampleWeek(today).map((d) => ({
+      ...d,
+      commits: counts.get(d.date) ?? 0,
+      workouts: [...d.workouts, ...logged.filter((w) => w.date === d.date)],
+    }));
+  }, [today, logged, gh.data]);
 
   const todayDay = week.at(-1)!;
   const commitDays = week.filter((d) => d.commits > 0).length;
@@ -102,12 +132,21 @@ export function WeekView() {
         text: workoutText(w),
       })),
       ...(d.commits
-        ? [{ key: `${d.date}-c`, date: d.date, icon: GitCommitHorizontal, move: false, text: `${d.commits} commits en ${repos[d.commits % repos.length]}` }]
+        ? [{ key: `${d.date}-c`, date: d.date, icon: GitCommitHorizontal, move: false, text: `${d.commits} ${d.commits === 1 ? "contribución" : "contribuciones"} en GitHub` }]
         : []),
     ])
     .slice(0, 6);
 
-  const challengeList = challenges.map((c) => <ChallengeRow key={c.id} c={c} today={today} />);
+  const openChallenges = chain.items.filter((c) => c.winners < c.max_winners && !c.refunded && Number(c.deadline) * 1000 > now).slice(0, 3);
+  const challengeList = chain.loading ? (
+    <p className="px-4 py-3 text-[13px] text-muted-foreground">Leyendo el contrato…</p>
+  ) : openChallenges.length ? (
+    openChallenges.map((c) => <ChallengeRow key={c.id} c={c} now={now} />)
+  ) : (
+    <p className="px-4 py-3 text-[13px] text-muted-foreground">No hay retos abiertos ahora.</p>
+  );
+
+  const streak = gh.data?.streak ?? 0;
 
   return (
     <Shell
@@ -136,15 +175,39 @@ export function WeekView() {
 
       {/* Racha y estela */}
       <section className="border-b border-border px-4 pt-5 pb-6">
-        <p className="text-[15px] text-muted-foreground">@{profile.github}</p>
-        <h2 className="mt-1 text-[28px] leading-tight font-semibold tracking-tight [font-stretch:105%]">
-          Llevás {profile.streak} días seguidos con commits.
-        </h2>
-        <p className="mt-1 text-[15px] text-muted-foreground">
-          Esta semana: {commits} commits y {minutes} minutos de movimiento. Tu mejor racha fue de {profile.bestStreak} días.
-        </p>
+        {!login ? (
+          <ConnectGithub />
+        ) : (
+          <>
+            <p className="flex items-center gap-2 text-[15px] text-muted-foreground">
+              @{login}
+              <button className="text-[13px] underline-offset-4 hover:text-foreground hover:underline" onClick={() => setGithubLogin(null)}>
+                Cambiar
+              </button>
+            </p>
+            {gh.status === "error" ? (
+              <p className="mt-2 text-[15px] text-destructive">{gh.error}</p>
+            ) : !gh.data ? (
+              <p className="mt-2 flex items-center gap-2 text-[17px] text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" /> Leyendo tu GitHub…
+              </p>
+            ) : (
+              <>
+                <h2 className="mt-1 text-[28px] leading-tight font-semibold tracking-tight [font-stretch:105%]">
+                  {streak === 0
+                    ? "Hoy arranca tu racha."
+                    : `Llevás ${streak} ${streak === 1 ? "día seguido" : "días seguidos"} con commits.`}
+                </h2>
+                <p className="mt-1 text-[15px] text-muted-foreground">
+                  Esta semana: {commits} contribuciones y {minutes} minutos de movimiento. Tu mejor racha del año fue de {gh.data.best_streak}{" "}
+                  {gh.data.best_streak === 1 ? "día" : "días"}.
+                </p>
+              </>
+            )}
+          </>
+        )}
         <div className="mt-6">
-          <WeekTrail days={week} />
+          <WeekTrail key={gh.data?.login ?? "sin-github"} days={week} />
         </div>
       </section>
 
@@ -172,9 +235,7 @@ export function WeekView() {
 
       {/* Misión de hoy */}
       <section className="border-b border-border px-4 py-5">
-        <div
-          className={`relative overflow-hidden rounded-2xl border p-4 transition-colors duration-700 ${complete ? "border-brand/60" : "border-border"}`}
-        >
+        <div className={`relative overflow-hidden rounded-2xl border p-4 transition-colors duration-700 ${complete ? "border-brand/60" : "border-border"}`}>
           <div
             aria-hidden
             className={`pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-brand blur-3xl transition-opacity duration-700 ${complete ? "opacity-40" : "opacity-20"}`}
@@ -204,9 +265,7 @@ export function WeekView() {
             ))}
           </ul>
           {complete ? (
-            <p className="relative mt-4 text-[15px] text-muted-foreground">
-              Hoy moviste {todayMinutes} minutos. Mañana sigue la racha.
-            </p>
+            <p className="relative mt-4 text-[15px] text-muted-foreground">Hoy moviste {todayMinutes} minutos. Mañana sigue la racha.</p>
           ) : (
             <Link
               href="/?entreno=nuevo"
