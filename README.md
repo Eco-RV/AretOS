@@ -6,6 +6,8 @@ Autor: Oswald Reid Villalobos · Pura Vida Hackathon (Stellar), diciembre de 202
 
 **Demo:** https://aret-os.vercel.app · **API:** https://aret-api.onrender.com/health
 
+**SOW (Instawards):** [SOW.md](SOW.md)
+
 ![Mi semana](docs/img/mi-semana.jpg)
 
 ## Qué es
