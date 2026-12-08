@@ -187,6 +187,7 @@ function ChallengeItem({ c, wallet, github, onPaid }: { c: OnchainChallenge; wal
   const daysLeft = Math.ceil(secondsLeft / 86_400);
   const open = secondsLeft > 0 && c.winners < c.max_winners && !c.refunded;
   const isSponsor = wallet === c.sponsor;
+  const cavos = useCavosAccount();
 
   useEffect(() => {
     if (!wallet) return;
@@ -249,7 +250,7 @@ function ChallengeItem({ c, wallet, github, onPaid }: { c: OnchainChallenge; wal
                 Primero <Link href="/" className="text-brand hover:underline">conectá tu GitHub</Link>.
               </>
             ) : (
-              "Conectá una wallet o entrá con Google o email para recibir el premio."
+              cavos.enabled ? "Conectá una wallet o entrá con Google o email para recibir el premio." : "Conectá tu wallet para recibir el premio."
             )}
           </span>
         ) : null}
