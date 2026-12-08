@@ -8,7 +8,12 @@ const sans = Instrument_Sans({
   axes: ["wdth"],
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Aret OS",
   description: "Tus commits y tus entrenos de la semana, con retos que pagan en Stellar.",
 };

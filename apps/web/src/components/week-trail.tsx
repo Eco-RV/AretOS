@@ -12,7 +12,7 @@ export function effort(day: Day) {
   return day.commits + minutes / 10;
 }
 
-function smoothPath(points: [number, number][]) {
+export function smoothPath(points: [number, number][]) {
   if (points.length < 2) return "";
   let d = `M ${points[0][0]} ${points[0][1]}`;
   for (let i = 0; i < points.length - 1; i++) {
