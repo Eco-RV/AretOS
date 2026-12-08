@@ -9,7 +9,7 @@ Decidido el 2026-12-08 para la Pura Vida Hackathon (Stellar). Criterio: terminar
 | 3 | Estilos y UI | Tailwind CSS + shadcn/ui | Base sobria y accesible, fácil de llevar al estilo propio |
 | 4 | Backend | Rust con Axum (`apps/api`) | El verificador mueve dinero: Rust da estabilidad y comparte lenguaje con el contrato |
 | 5 | Datos | ~~Supabase~~: fuera del MVP (decidido el 2026-12-08). Los retos viven en el contrato y los entrenos en el navegador | Para el demo no hace falta: GitHub se lee desde la API y los retos, del contrato. Supabase queda como siguiente paso para guardar entrenos y hacer login |
-| 6 | Stellar | `@stellar/stellar-sdk` + Stellar Wallets Kit | El patrocinador firma desde Freighter, xBull, Albedo u otras; cliente TS generado del contrato |
+| 6 | Stellar | `@stellar/stellar-sdk` + Stellar Wallets Kit | El patrocinador firma desde Freighter, xBull, Albedo u otras; el cliente del contrato se arma en el navegador con `contract.Client` |
 | 7 | Integraciones | GitHub GraphQL (`contributionCalendar`) desde Axum con token del servidor; sin token, el calendario público del perfil. Entrenos con registro manual | El verificador no depende de datos del navegador. Strava solo si sobra tiempo |
 | 8 | Deploy | Vercel (web) + Render (API, Dockerfile) | Gratis y sin tarjeta. Render se duerme tras 15 min: despertarlo antes del demo |
 | 9 | Paquetes | npm | Ya instalado y es el que Vercel usa por defecto |
