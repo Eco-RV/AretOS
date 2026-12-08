@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Loader2, Wallet } from "lucide-react";
+import { ExternalLink, Loader2, Mail, Wallet } from "lucide-react";
+import { CavosGate, useCavosAccount } from "@/components/cavos";
 import { Shell } from "@/components/shell";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -29,38 +30,67 @@ const pill =
 function WalletBar({ address }: { address: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const cavos = useCavosAccount();
+
+  if (!address && cavos.address) {
+    return (
+      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4">
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold">Cuenta conectada{cavos.email ? ` como ${cavos.email}` : ""}</p>
+          <p className="text-[13px] text-muted-foreground">{shortAddress(cavos.address)} en Stellar testnet, creada con Cavos. Los premios llegan acá.</p>
+        </div>
+        <button className={`${pill} border border-border hover:bg-accent`} onClick={cavos.logout}>
+          Salir
+        </button>
+      </section>
+    );
+  }
+
+  const shownError = error ?? (address ? undefined : cavos.error ?? undefined);
   return (
     <section className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4">
       <div className="min-w-0">
         <p className="text-[15px] font-semibold">{address ? "Wallet conectada" : "Conectá tu wallet"}</p>
         <p className="text-[13px] text-muted-foreground">
-          {address ? `${shortAddress(address)} en Stellar testnet` : "Para crear retos o recibir premios."}
+          {address
+            ? `${shortAddress(address)} en Stellar testnet`
+            : cavos.enabled
+              ? "Para cobrar premios alcanza con Google o email. Para crear retos, usá una wallet."
+              : "Para crear retos o recibir premios."}
         </p>
-        {error ? <p className="mt-1 text-[13px] text-destructive">{error}</p> : null}
+        {shownError ? <p className="mt-1 text-[13px] text-destructive">{shownError}</p> : null}
       </div>
       {address ? (
         <button className={`${pill} border border-border hover:bg-accent`} onClick={() => disconnectWallet()}>
           Desconectar
         </button>
       ) : (
-        <button
-          className={`${pill} bg-foreground text-background`}
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError(undefined);
-            try {
-              await connectWallet();
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "No se conectó la wallet.");
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Wallet className="size-4" />}
-          Conectar wallet
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {cavos.enabled ? (
+            <button className={`${pill} border border-border hover:bg-accent`} disabled={cavos.preparing} onClick={cavos.open}>
+              {cavos.preparing ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />}
+              {cavos.preparing ? "Creando tu cuenta…" : "Google o email"}
+            </button>
+          ) : null}
+          <button
+            className={`${pill} bg-foreground text-background`}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(undefined);
+              try {
+                await connectWallet();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "No se conectó la wallet.");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Wallet className="size-4" />}
+            Conectar wallet
+          </button>
+        </div>
       )}
     </section>
   );
@@ -219,7 +249,7 @@ function ChallengeItem({ c, wallet, github, onPaid }: { c: OnchainChallenge; wal
                 Primero <Link href="/" className="text-brand hover:underline">conectá tu GitHub</Link>.
               </>
             ) : (
-              "Conectá tu wallet para recibir el premio."
+              "Conectá una wallet o entrá con Google o email para recibir el premio."
             )}
           </span>
         ) : null}
@@ -230,7 +260,17 @@ function ChallengeItem({ c, wallet, github, onPaid }: { c: OnchainChallenge; wal
 }
 
 export function RetosView() {
+  return (
+    <CavosGate>
+      <Retos />
+    </CavosGate>
+  );
+}
+
+function Retos() {
   const wallet = useWalletAddress();
+  const cavos = useCavosAccount();
+  const payout = wallet ?? cavos.address;
   const github = useGithubLogin();
   const { items, loading, error, reload } = useChallenges();
   const [creating, setCreating] = useState(false);
@@ -266,7 +306,7 @@ export function RetosView() {
 
       <ol className="divide-y divide-border">
         {items.map((c) => (
-          <ChallengeItem key={c.id} c={c} wallet={wallet} github={github} onPaid={reload} />
+          <ChallengeItem key={c.id} c={c} wallet={payout} github={github} onPaid={reload} />
         ))}
       </ol>
 
