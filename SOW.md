@@ -6,11 +6,11 @@
 |---|---|
 | Project Name | Aret OS |
 | Builder / Team Name | Oswald Reid Villalobos |
-| Primary Contact (Name + Email) | Oswald Reid Villalobos, _[correo]_ |
+| Primary Contact (Name + Email) | Oswald Reid Villalobos, osw2156@gmail.com |
 | Ambassador Chapter | _[chapter]_ |
-| Ambassador Chapter Lead | _[lead]_ |
+| Ambassador Chapter Lead | Oswald Reid Villalobos |
 | Date Submitted | 2026-12-08 |
-| Suggested Sprint Start Date | _[fecha]_ |
+| Suggested Sprint Start Date | 2026-12-15 |
 
 Repository: https://github.com/Eco-RV/aret-os · Live demo: https://aret-os.vercel.app · Testnet contract: [`CBSYGBBY…QPVQLEH`](https://stellar.expert/explorer/testnet/contract/CBSYGBBYIKNUNUVZZXWMTKJHF42ASSLRP6IEZ3IU43JZQZA24QPVQLEH)
 
@@ -54,10 +54,10 @@ At the end of 30 days, a real sponsor can fund a USDC challenge on Stellar mainn
 
 | Deliverable | Requested Budget Amount | Rationale for Budget Request |
 |---|---|---|
-| Deliverable 1 | _[USD]_ | Development time for OAuth, database schema and API migration; database hosting. |
-| Deliverable 2 | _[USD]_ | Development time for the Strava integration and verification rules. |
-| Deliverable 3 | _[USD]_ | Development time for USDC flow and contract hardening; paid API instance so the verifier never sleeps; mainnet fees. |
-| **Total** | _[USD, max 5,000]_ | |
+| Deliverable 1 | $1,500 | Development time for OAuth, database schema and API migration; database hosting. |
+| Deliverable 2 | $1,500 | Development time for the Strava integration and verification rules. |
+| Deliverable 3 | $2,000 | Development time for USDC flow and contract hardening; paid API instance so the verifier never sleeps; mainnet fees. |
+| **Total** | **$5,000** | |
 
 ## 5. 30-Day Execution Plan & Timeline
 
