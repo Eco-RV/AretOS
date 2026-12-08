@@ -33,6 +33,7 @@ Un patrocinador (una empresa, una comunidad o una universidad) deposita el premi
 | Registro de entrenos | Tipo, minutos y detalle; actualiza la misión y la estela al instante | Hecho (se guarda en el navegador) |
 | Scripts | `scripts/crear-reto.cjs` crea retos de prueba sin wallet | Hecho |
 | Retos | Listar desde el contrato, crear y depositar con Stellar Wallets Kit, cobrar a través del verificador | Hecho. Probado con el SDK y la API; falta probarlo con una wallet de navegador |
+| Cuenta sin extensión (Cavos) | Entrar con Google o email crea una cuenta Stellar en testnet; el premio se cobra a esa dirección | Hecho. Probado: login, cuenta creada y premio del reto #1 cobrado |
 | Tarjeta compartible | Imagen generada con la semana del usuario, descarga, compartir en X y enlace con vista previa | Hecho |
 
 ## 5. Fuera del alcance (siguientes etapas)

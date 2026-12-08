@@ -15,7 +15,7 @@ Autor: Oswald Reid Villalobos · Pura Vida Hackathon (Stellar), diciembre de 202
 Aret es para desarrolladores y estudiantes de tecnología que también hacen deporte.
 
 - **Mi semana:** tu racha real de GitHub y tus entrenos en una sola vista. Una estela muestra el esfuerzo de los últimos 7 días; también ves el balance código/movimiento y la misión del día (un commit y 20 minutos de movimiento).
-- **Retos patrocinados:** una empresa o comunidad deposita un premio en un contrato Soroban. Cuando cumplís la meta, el verificador de Aret lo confirma con tus datos de GitHub y el contrato te paga al instante, menos una comisión de 2.5%.
+- **Retos patrocinados:** una empresa o comunidad deposita un premio en un contrato Soroban. Cuando cumplís la meta, el verificador de Aret lo confirma con tus datos de GitHub y el contrato te paga al instante, menos una comisión de 2.5%. Para cobrar no hace falta una wallet: podés entrar con Google o email y [Cavos](https://cavos.xyz) te crea una cuenta Stellar.
 - **Tarjeta:** tu semana como imagen para compartir en X, con vista previa en el enlace.
 
 | Retos | Tarjeta |
@@ -37,6 +37,7 @@ Detalle completo en [docs/deploy.md](docs/deploy.md).
 ```
 Navegador (Next.js)
   ├─ Stellar Wallets Kit ─ el patrocinador firma create_challenge y deposita el premio
+  ├─ Cavos ─ cuenta Stellar con Google o email para cobrar, sin extensión
   └─ API del verificador (Rust, Axum)
         ├─ lee la racha en GitHub
         └─ firma complete ─► contrato challenge-escrow (Soroban) ─► paga al usuario
@@ -84,7 +85,7 @@ Variables de la API (`.env` en la raíz o en el servicio):
 | `GITHUB_TOKEN` | Opcional en local y recomendado en el servidor. Sin token se lee el calendario público del perfil |
 | `STELLAR_RPC_URL`, `STELLAR_NETWORK_PASSPHRASE` | Red; por defecto, testnet |
 
-Variable de la web: `NEXT_PUBLIC_API_URL`, la URL de la API.
+Variables de la web: `NEXT_PUBLIC_API_URL`, la URL de la API, y `NEXT_PUBLIC_CAVOS_APP_ID`, el App ID de Cavos (opcional; sin él se oculta el acceso con Google o email). En el dashboard de Cavos hay que registrar `<origen>/retos` como Callback URL y el origen como Allowed origin.
 
 Para desplegar o volver a desplegar el contrato, seguí [contracts/challenge-escrow/README.md](contracts/challenge-escrow/README.md).
 
