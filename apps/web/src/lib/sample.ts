@@ -1,9 +1,14 @@
-// Datos de ejemplo para la pantalla "Mi semana". Se reemplazan por GitHub y Supabase en los pasos siguientes.
+// Datos de ejemplo para "Mi semana". Las fechas son relativas a hoy para que el demo funcione cualquier día.
+// GitHub y Supabase los reemplazan en los pasos siguientes.
+
+export type WorkoutKind = "correr" | "gimnasio" | "bici" | "futbol" | "caminar";
 
 export type Workout = {
-  kind: "correr" | "gimnasio" | "bici" | "futbol" | "caminar";
+  id?: string;
+  kind: WorkoutKind;
   minutes: number;
   detail?: string;
+  date?: string; // AAAA-MM-DD
 };
 
 export type Day = {
@@ -16,13 +21,37 @@ export type Challenge = {
   id: number;
   title: string;
   sponsor: string;
-  prize: number; // en la unidad del token
+  prize: number;
   token: "USDC" | "XLM";
   winners: number;
   maxWinners: number;
   deadline: string; // AAAA-MM-DD
   goal: { commitDays: number; workoutsPerWeek: number };
 };
+
+export const workoutKinds: { kind: WorkoutKind; label: string; done: string }[] = [
+  { kind: "correr", label: "Correr", done: "Corriste" },
+  { kind: "gimnasio", label: "Gimnasio", done: "Gimnasio" },
+  { kind: "bici", label: "Bici", done: "Bici" },
+  { kind: "futbol", label: "Fútbol", done: "Fútbol" },
+  { kind: "caminar", label: "Caminar", done: "Caminaste" },
+];
+
+export function isoDate(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function addDays(date: string, n: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  return isoDate(new Date(y, m - 1, d + n));
+}
+
+export function daysBetween(from: string, to: string) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
 
 export const profile = {
   name: "Oswald Reid",
@@ -31,49 +60,48 @@ export const profile = {
   bestStreak: 41,
 };
 
-export const week: Day[] = [
-  { date: "2026-12-02", commits: 4, workouts: [{ kind: "correr", minutes: 35, detail: "6 km" }] },
-  { date: "2026-12-03", commits: 7, workouts: [] },
-  { date: "2026-12-04", commits: 2, workouts: [{ kind: "gimnasio", minutes: 50, detail: "Pierna" }] },
-  { date: "2026-12-05", commits: 5, workouts: [] },
-  { date: "2026-12-06", commits: 9, workouts: [{ kind: "futbol", minutes: 60 }] },
-  { date: "2026-12-07", commits: 3, workouts: [] },
-  { date: "2026-12-08", commits: 6, workouts: [] },
+// Seis días anteriores más hoy. Hoy arranca sin entreno: el demo lo registra en vivo.
+const pattern: Omit<Day, "date">[] = [
+  { commits: 4, workouts: [] },
+  { commits: 7, workouts: [] },
+  { commits: 2, workouts: [{ kind: "gimnasio", minutes: 50, detail: "Pierna" }] },
+  { commits: 5, workouts: [] },
+  { commits: 9, workouts: [{ kind: "futbol", minutes: 60 }] },
+  { commits: 3, workouts: [] },
+  { commits: 6, workouts: [] },
 ];
 
-export const goals = { commitDays: 7, workouts: 3 };
+export function sampleWeek(today: string): Day[] {
+  return pattern.map((d, i) => ({ ...d, date: addDays(today, i - (pattern.length - 1)) }));
+}
 
-export const mission = {
-  title: "Misión de hoy",
-  parts: [
-    { label: "Un commit", done: true },
-    { label: "20 minutos de movimiento", done: false },
-  ],
-};
+export const goals = { commitDays: 7, workouts: 3, missionMinutes: 20 };
 
-export const challenges: Challenge[] = [
-  {
-    id: 0,
-    title: "60 días de commits y 3 entrenos por semana",
-    sponsor: "Nube Norte",
-    prize: 100,
-    token: "USDC",
-    winners: 1,
-    maxWinners: 2,
-    deadline: "2026-12-15",
-    goal: { commitDays: 60, workoutsPerWeek: 3 },
-  },
-  {
-    id: 1,
-    title: "Primer mes sin romper la racha",
-    sponsor: "Café Lab",
-    prize: 25,
-    token: "USDC",
-    winners: 4,
-    maxWinners: 10,
-    deadline: "2026-12-31",
-    goal: { commitDays: 30, workoutsPerWeek: 2 },
-  },
-];
+export function sampleChallenges(today: string): Challenge[] {
+  return [
+    {
+      id: 0,
+      title: "60 días de commits y 3 entrenos por semana",
+      sponsor: "Nube Norte",
+      prize: 100,
+      token: "USDC",
+      winners: 1,
+      maxWinners: 2,
+      deadline: addDays(today, 7),
+      goal: { commitDays: 60, workoutsPerWeek: 3 },
+    },
+    {
+      id: 1,
+      title: "Primer mes sin romper la racha",
+      sponsor: "Café Lab",
+      prize: 25,
+      token: "USDC",
+      winners: 4,
+      maxWinners: 10,
+      deadline: addDays(today, 23),
+      goal: { commitDays: 30, workoutsPerWeek: 2 },
+    },
+  ];
+}
 
 export const repos = ["aret-os", "elixir-os", "financeos"];
