@@ -4,6 +4,8 @@ Tu excelencia, verificada en Stellar: convierte tus commits y tus entrenos en un
 
 Autor: Oswald Reid Villalobos · Pura Vida Hackathon (Stellar), diciembre de 2026
 
+**Demo:** https://aret-os.vercel.app · **API:** https://aret-api.onrender.com/health
+
 ![Mi semana](docs/img/mi-semana.jpg)
 
 ## Qué es

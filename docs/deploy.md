@@ -1,5 +1,14 @@
 # Deploy
 
+## En línea
+
+| Servicio | URL |
+|---|---|
+| Web (Vercel) | https://aret-os.vercel.app |
+| API (Render) | https://aret-api.onrender.com |
+
+Render en plan gratis se duerme sin tráfico: abrí `/health` un minuto antes de la demo.
+
 ## Contrato `challenge-escrow` (Stellar testnet)
 
 | Dato | Valor |
