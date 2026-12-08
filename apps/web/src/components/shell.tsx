@@ -10,15 +10,26 @@ const nav = [
   { href: "/tarjeta", label: "Tarjeta", icon: IdCard },
 ];
 
+const focus = "focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
+
 function Wordmark() {
   return (
-    <Link href="/" className="group flex items-center gap-2 rounded-full px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    <Link href="/" className={`flex items-center gap-2 rounded-full pr-2 ${focus}`}>
       <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <path d="M4 26 C 12 24, 16 10, 28 6" fill="none" stroke="var(--brand)" strokeWidth="3" strokeLinecap="round" opacity="0.35" />
+        <path d="M4 26 C 12 24, 16 10, 28 6" fill="none" stroke="var(--brand)" strokeWidth="3" strokeLinecap="round" opacity="0.4" />
         <path d="M10 26 L16 6 L22 26 M12.5 19 H19.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="text-xl font-semibold tracking-tight [font-stretch:110%]">Aret</span>
     </Link>
+  );
+}
+
+function Avatar({ login }: { login: string | null }) {
+  return login ? (
+    // eslint-disable-next-line @next/next/no-img-element -- avatar público de GitHub
+    <img src={`https://github.com/${login}.png?size=80`} alt={`@${login}`} className="size-9 shrink-0 rounded-full ring-1 ring-brand/40" />
+  ) : (
+    <div className="size-9 shrink-0 rounded-full bg-secondary ring-1 ring-border" aria-hidden />
   );
 }
 
@@ -35,12 +46,12 @@ export function Shell({
 }) {
   const login = useGithubLogin();
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1265px] justify-center">
-      {/* Navegación lateral (escritorio) */}
-      <header className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between px-2 py-3 sm:flex xl:w-[275px]">
-        <div className="flex flex-col gap-1">
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-4 sm:px-6">
           <Wordmark />
-          <nav className="mt-2 flex flex-col gap-1" aria-label="Principal">
+
+          <nav aria-label="Principal" className="mx-auto hidden items-center gap-1 rounded-full bg-secondary p-1 sm:flex">
             {nav.map(({ href, label, icon: Icon }) => {
               const current = active === href;
               return (
@@ -48,54 +59,64 @@ export function Shell({
                   key={href}
                   href={href}
                   aria-current={current ? "page" : undefined}
-                  className="flex w-fit items-center gap-4 rounded-full px-3 py-3 text-xl transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-[15px] transition-colors ${focus} ${
+                    current ? "bg-accent font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  <Icon className="size-[26px]" strokeWidth={current ? 2.4 : 1.8} />
-                  <span className={`hidden xl:inline ${current ? "font-semibold" : ""}`}>{label}</span>
+                  <Icon className={`size-[18px] ${current ? "text-brand" : ""}`} strokeWidth={current ? 2.2 : 1.8} />
+                  {label}
                 </Link>
               );
             })}
           </nav>
-          <Link
-            href="/?entreno=nuevo"
-            className="mt-4 flex h-[52px] items-center justify-center rounded-full bg-foreground text-[17px] font-semibold text-background shadow-[0_0_24px_-4px_var(--brand)] transition-shadow hover:shadow-[0_0_32px_-2px_var(--brand)] focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none xl:w-[234px]"
-          >
-            <Plus className="size-6 xl:hidden" aria-label="Registrar entreno" />
-            <span className="hidden xl:inline">Registrar entreno</span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-3 rounded-full p-3">
-          {login ? (
-            // eslint-disable-next-line @next/next/no-img-element -- avatar público de GitHub
-            <img src={`https://github.com/${login}.png?size=80`} alt="" className="size-10 shrink-0 rounded-full ring-1 ring-brand/40" />
-          ) : (
-            <div className="size-10 shrink-0 rounded-full bg-card ring-1 ring-border" />
-          )}
-          <div className="hidden min-w-0 xl:block">
-            <p className="truncate text-[15px] font-semibold">{login ?? "Sin GitHub"}</p>
-            <p className="truncate text-[15px] text-muted-foreground">{login ? `@${login}` : "Conectalo en Mi semana"}</p>
+
+          <div className="ml-auto flex items-center gap-3 sm:ml-0">
+            <Link
+              href="/?entreno=nuevo"
+              className={`hidden h-10 items-center gap-2 rounded-full bg-foreground px-4 text-[15px] font-semibold text-background shadow-[0_0_24px_-6px_var(--brand)] transition-shadow hover:shadow-[0_0_30px_-4px_var(--brand)] md:flex ${focus}`}
+            >
+              <Plus className="size-[18px]" />
+              Registrar entreno
+            </Link>
+            <Link
+              href="/?entreno=nuevo"
+              aria-label="Registrar entreno"
+              className={`flex size-10 items-center justify-center rounded-full bg-foreground text-background md:hidden ${focus}`}
+            >
+              <Plus className="size-5" />
+            </Link>
+            <div className="flex items-center gap-2">
+              <Avatar login={login} />
+              <span className="hidden max-w-[140px] truncate text-[14px] text-muted-foreground lg:inline">{login ? `@${login}` : "Sin GitHub"}</span>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Columna central */}
-      <main className="min-h-dvh w-full max-w-[600px] border-x border-border pb-20 sm:pb-0">
-        <div className="sticky top-0 z-10 border-b border-border bg-background/70 px-4 py-3 backdrop-blur-md">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+      <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-12">
+        <h1 className="mb-5 text-[28px] leading-tight font-semibold tracking-tight sm:text-[32px]">{title}</h1>
+        <div className={aside ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]" : "max-w-[920px]"}>
+          <main className="min-w-0 overflow-hidden rounded-3xl border border-border bg-card">{children}</main>
+          {aside ? <aside className="flex flex-col gap-4 lg:sticky lg:top-24">{aside}</aside> : null}
         </div>
-        {children}
-      </main>
-
-      {/* Columna derecha */}
-      {aside ? <aside className="sticky top-0 hidden h-dvh w-[350px] shrink-0 overflow-y-auto px-6 py-3 lg:block">{aside}</aside> : null}
+      </div>
 
       {/* Barra inferior (móvil) */}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-border bg-background/90 py-2 backdrop-blur-md sm:hidden">
-        {nav.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} aria-label={label} aria-current={active === href ? "page" : undefined} className="p-3">
-            <Icon className="size-6" strokeWidth={active === href ? 2.4 : 1.8} />
-          </Link>
-        ))}
+      <nav aria-label="Principal" className="fixed inset-x-3 bottom-3 z-30 flex justify-around rounded-full border border-border bg-background/85 py-1.5 backdrop-blur-xl sm:hidden">
+        {nav.map(({ href, label, icon: Icon }) => {
+          const current = active === href;
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={current ? "page" : undefined}
+              className={`flex flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-[11px] ${focus} ${current ? "text-foreground" : "text-muted-foreground"}`}
+            >
+              <Icon className={`size-5 ${current ? "text-brand" : ""}`} strokeWidth={current ? 2.2 : 1.8} />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );
