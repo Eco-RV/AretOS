@@ -87,6 +87,8 @@ export function CavosGate({ children }: { children: ReactNode }) {
         network: "testnet",
         // No cambiar nunca: define las direcciones de las cuentas ya creadas.
         appSalt: "aret-os",
+        // Debe estar registrada tal cual en Callback URLs del dashboard de Cavos.
+        redirectUri: `${window.location.origin}/retos`,
       }}
       modal={{ appName: "Aret", theme: "dark", primaryColor: "#2dd4bf", backgroundColor: "#000000", providers: ["google", "email"] }}
     >
