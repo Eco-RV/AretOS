@@ -22,7 +22,7 @@ export function TarjetaView() {
   const card: CardData | null = useMemo(() => {
     if (!gh.data) return null;
     const counts = new Map(gh.data.last_7_days.map((d) => [d.date, d.count]));
-    const week = sampleWeek(today).map((d) => ({
+    const week = sampleWeek(today, login).map((d) => ({
       commits: counts.get(d.date) ?? 0,
       minutes: [...d.workouts, ...logged.filter((w) => w.date === d.date)].reduce((s, w) => s + w.minutes, 0),
     }));
@@ -33,7 +33,7 @@ export function TarjetaView() {
       commits: week.map((d) => d.commits),
       minutes: week.map((d) => d.minutes),
     };
-  }, [gh.data, logged, today]);
+  }, [gh.data, logged, today, login]);
 
   const query = card ? encodeCard(card) : "";
   const imageUrl = `/tarjeta/imagen?${query}`;

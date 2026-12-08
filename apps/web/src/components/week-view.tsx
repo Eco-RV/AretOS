@@ -100,12 +100,12 @@ export function WeekView() {
 
   const week: Day[] = useMemo(() => {
     const counts = new Map(gh.data?.last_7_days.map((d) => [d.date, d.count]) ?? []);
-    return sampleWeek(today).map((d) => ({
+    return sampleWeek(today, login).map((d) => ({
       ...d,
       commits: counts.get(d.date) ?? 0,
       workouts: [...d.workouts, ...logged.filter((w) => w.date === d.date)],
     }));
-  }, [today, logged, gh.data]);
+  }, [today, logged, gh.data, login]);
 
   const todayDay = week.at(-1)!;
   const commitDays = week.filter((d) => d.commits > 0).length;

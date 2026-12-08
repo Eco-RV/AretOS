@@ -31,7 +31,8 @@ Un patrocinador (una empresa, una comunidad o una universidad) deposita el premi
 | API del verificador (Rust, Axum) | Racha real de GitHub (GraphQL o calendario público), cobro protegido (racha mínima, un cobro por cuenta de GitHub) y firma de `complete` como verificador | Hecho |
 | Web "Mi semana" (Next.js) | Estela de esfuerzo de 7 días, racha, balance, misión del día y actividad | Hecho |
 | Registro de entrenos | Tipo, minutos y detalle; actualiza la misión y la estela al instante | Hecho (se guarda en el navegador) |
-| Retos | Listar desde el contrato, crear y depositar con Stellar Wallets Kit, cobrar a través del verificador | Hecho |
+| Scripts | `scripts/crear-reto.cjs` crea retos de prueba sin wallet | Hecho |
+| Retos | Listar desde el contrato, crear y depositar con Stellar Wallets Kit, cobrar a través del verificador | Hecho. Probado con el SDK y la API; falta probarlo con una wallet de navegador |
 | Tarjeta compartible | Imagen generada con la semana del usuario, descarga, compartir en X y enlace con vista previa | Hecho |
 
 ## 5. Fuera del alcance (siguientes etapas)

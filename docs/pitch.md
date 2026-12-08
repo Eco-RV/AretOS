@@ -24,6 +24,9 @@ Guion para el video y la presentación en vivo. Tiempos aproximados; en total, u
 > Ahora soy el patrocinador. Conecto mi wallet con Stellar Wallets Kit, defino la meta, el premio y los cupos, y firmo. El premio queda depositado en el contrato de escrow en Soroban; acá está la transacción en Stellar Expert.
 
 **4. El verificador confirma y el contrato paga**
+
+*Ojo:* una wallet no puede cobrar su propio reto, porque el botón no aparece y el contrato lo rechaza. Antes de este paso, tocá Desconectar, cambiá de cuenta en la wallet y volvé a conectar. También podés cobrar un reto creado con `scripts/crear-reto.cjs`. Cada dirección y cada cuenta de GitHub cobran una sola vez por reto: para el demo en vivo usá un reto que no hayas cobrado en los ensayos.
+
 > Vuelvo como usuario y toco "Cobrar premio". El verificador revisa mi racha en GitHub y firma `complete`. El contrato me transfiere el premio menos 2.5% de comisión, que va a la tesorería de Aret. Todo on-chain: no puedo cobrar dos veces, ni fuera de plazo, ni por encima del cupo.
 
 **5. Tarjeta para compartir** (pantalla "Tarjeta")
@@ -52,3 +55,5 @@ Guion para el video y la presentación en vivo. Tiempos aproximados; en total, u
 - [ ] Wallet del patrocinador en testnet, con saldo.
 - [ ] Wallet del usuario conectada y distinta de la del patrocinador.
 - [ ] Borrar el almacenamiento local del navegador para arrancar el demo limpio.
+- [ ] Crear un reto nuevo para el demo (`node scripts/crear-reto.cjs . "Mantené tu racha de commits activa" 50 5 7`) si los anteriores ya los cobraste en los ensayos.
+- [ ] En la wallet, Freighter aparece como "Varial".

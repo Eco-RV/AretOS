@@ -71,8 +71,16 @@ const pattern: Omit<Day, "date">[] = [
   { commits: 6, workouts: [] },
 ];
 
-export function sampleWeek(today: string): Day[] {
-  return pattern.map((d, i) => ({ ...d, date: addDays(today, i - (pattern.length - 1)) }));
+// Los entrenos de ejemplo solo se muestran a la cuenta del demo; cualquier otra arranca sin entrenos.
+export const demoLogin = (process.env.NEXT_PUBLIC_DEMO_LOGIN ?? "Eco-RV").toLowerCase();
+
+export function sampleWeek(today: string, login?: string | null): Day[] {
+  const withSamples = login?.toLowerCase() === demoLogin;
+  return pattern.map((d, i) => ({
+    ...d,
+    workouts: withSamples ? d.workouts : [],
+    date: addDays(today, i - (pattern.length - 1)),
+  }));
 }
 
 export const goals = { commitDays: 7, workouts: 3, missionMinutes: 20 };

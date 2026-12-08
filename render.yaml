@@ -2,8 +2,8 @@ services:
   - type: web
     name: aret-api
     runtime: docker
-    rootDir: apps/api
-    dockerfilePath: ./Dockerfile
+    dockerContext: ./apps/api
+    dockerfilePath: ./apps/api/Dockerfile
     plan: free
     healthCheckPath: /health
     envVars:

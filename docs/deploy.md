@@ -25,6 +25,10 @@ Desplegado e inicializado el 2026-12-08 con Stellar CLI 30.0.1 (soroban-sdk 30).
    https://stellar.expert/explorer/testnet/tx/97394e70c7440f2075ac4de0bbe155a5af0363553fe076dd6df7e8a593347afe
 3. **Comprobar el estado.** `get_challenge(0)` devuelve `winners: 1` e `is_winner(0, usuario)` devuelve `true`.
 
+## Retos abiertos para el demo
+
+- Reto #1, "Mantené tu racha de commits activa esta semana": 50 XLM por persona, 5 cupos, 7 días. Lo creó la cuenta `sponsor` con `scripts/crear-reto.cjs` (tx `6997d24ae93a9d932e2df95510e54601f4694adc1d87c8102605e9415f1ad3d7`).
+
 ## Secretos
 
 Las llaves de las cuentas de prueba y el ID del contrato están en `.env`, en la raíz del repo. Ese archivo no se sube. Las identidades del CLI viven en `.stellar/`, también fuera del repo.

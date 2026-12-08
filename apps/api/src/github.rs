@@ -37,7 +37,13 @@ pub async fn activity(http: &reqwest::Client, login: &str) -> anyhow::Result<Act
         bail!("usuario de GitHub inválido");
     }
     let (days, source) = match std::env::var("GITHUB_TOKEN").ok().filter(|t| !t.is_empty()) {
-        Some(token) => (graphql(http, login, &token).await?, "graphql"),
+        Some(token) => match graphql(http, login, &token).await {
+            Ok(days) => (days, "graphql"),
+            Err(e) => {
+                tracing::warn!("GraphQL falló, uso el calendario público: {e}");
+                (public_calendar(http, login).await?, "public")
+            }
+        },
         None => (public_calendar(http, login).await?, "public"),
     };
     Ok(summarize(login, days, source))
