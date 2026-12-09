@@ -7,7 +7,7 @@
 | Project Name | Aret OS |
 | Builder / Team Name | Oswald Reid Villalobos |
 | Primary Contact (Name + Email) | Oswald Reid Villalobos, osw2156@gmail.com |
-| Ambassador Chapter | _[chapter]_ |
+| Ambassador Chapter | Daniela Henao |
 | Ambassador Chapter Lead | Oswald Reid Villalobos |
 | Date Submitted | 2026-12-08 |
 | Suggested Sprint Start Date | 2026-12-15 |
