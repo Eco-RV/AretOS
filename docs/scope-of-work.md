@@ -3,7 +3,7 @@
 **Proyecto:** Aret OS
 **Autor:** Oswald Reid Villalobos
 **Evento:** Pura Vida Hackathon (Stellar), entrega del 2026-12-08
-**Repositorio:** https://github.com/Eco-RV/aret-os
+**Repositorio:** https://github.com/Eco-RV/AretOS
 
 ## 1. Resumen
 

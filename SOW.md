@@ -12,7 +12,7 @@
 | Date Submitted | 2026-12-08 |
 | Suggested Sprint Start Date | 2026-12-15 |
 
-Repository: https://github.com/Eco-RV/aret-os · Live demo: https://aret-os.vercel.app · Testnet contract: [`CBSYGBBY…QPVQLEH`](https://stellar.expert/explorer/testnet/contract/CBSYGBBYIKNUNUVZZXWMTKJHF42ASSLRP6IEZ3IU43JZQZA24QPVQLEH)
+Repository: https://github.com/Eco-RV/AretOS · Live demo: https://aret-os.vercel.app · Testnet contract: [`CBSYGBBY…QPVQLEH`](https://stellar.expert/explorer/testnet/contract/CBSYGBBYIKNUNUVZZXWMTKJHF42ASSLRP6IEZ3IU43JZQZA24QPVQLEH)
 
 ## 2. Instawards Overview & Intent
 
