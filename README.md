@@ -8,6 +8,8 @@ Autor: Oswald Reid Villalobos · Pura Vida Hackathon (Stellar), diciembre de 202
 
 **SOW (Instawards):** [SOW.md](SOW.md)
 
+**Presentación:** [docs/aret-pitch.pdf](docs/aret-pitch.pdf)
+
 ![Mi semana](docs/img/mi-semana.jpg)
 
 ## Qué es
