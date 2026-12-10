@@ -1,0 +1,60 @@
+"use client";
+
+import { supabase, unwrap } from "@/shared/infrastructure/supabase/client";
+import type { ActivityPublisher } from "@/modules/daily/application/daily";
+import type { ActivityItem, ActivityKind, Reaction, ReactionEmoji } from "../domain/activity";
+import type { FeedRepository } from "../application/feed";
+
+export const supabaseActivity: ActivityPublisher = {
+  async publish(kind, body, payload) {
+    unwrap(await supabase().from("activity").insert({ kind, body, payload, visibility: "circle" }));
+  },
+};
+
+type Row = { id: string; actor: string; kind: string; body: string; payload: Record<string, unknown>; visibility: string; created_at: string };
+
+export const supabaseFeedRepository: FeedRepository = {
+  async latest(limit, before) {
+    let q = supabase().from("activity").select("*").order("created_at", { ascending: false }).limit(limit);
+    if (before) q = q.lt("created_at", before);
+    const rows = unwrap(await q) as Row[];
+    const ids = rows.map((r) => r.id);
+    const reactions = ids.length
+      ? (unwrap(await supabase().from("reactions").select("activity_id, user_id, emoji").in("activity_id", ids)) as {
+          activity_id: string;
+          user_id: string;
+          emoji: string;
+        }[])
+      : [];
+    return rows.map(
+      (r): ActivityItem => ({
+        id: r.id,
+        actor: r.actor,
+        kind: r.kind as ActivityKind,
+        body: r.body,
+        payload: r.payload ?? {},
+        visibility: r.visibility as ActivityItem["visibility"],
+        createdAt: r.created_at,
+        reactions: reactions
+          .filter((x) => x.activity_id === r.id)
+          .map((x): Reaction => ({ userId: x.user_id, emoji: x.emoji as ReactionEmoji })),
+      }),
+    );
+  },
+
+  async post(body, visibility) {
+    unwrap(await supabase().from("activity").insert({ kind: "post", body, visibility }));
+  },
+
+  async remove(id) {
+    unwrap(await supabase().from("activity").delete().eq("id", id));
+  },
+
+  async react(activityId, emoji) {
+    unwrap(await supabase().from("reactions").insert({ activity_id: activityId, emoji }));
+  },
+
+  async unreact(activityId, emoji, userId) {
+    unwrap(await supabase().from("reactions").delete().eq("activity_id", activityId).eq("emoji", emoji).eq("user_id", userId));
+  },
+};

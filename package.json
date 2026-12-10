@@ -1,0 +1,12 @@
+{
+  "name": "aret",
+  "private": true,
+  "scripts": {
+    "db:link": "supabase link",
+    "db:push": "supabase db push",
+    "db:types": "supabase gen types typescript --linked > apps/web/src/shared/infrastructure/supabase/database.types.ts"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

@@ -4,6 +4,14 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Lo del hackathon vive en /labs; los enlaces viejos (demo, README, pitch, Cavos) siguen funcionando.
+  async redirects() {
+    return [
+      { source: "/retos", destination: "/labs/retos", permanent: false },
+      { source: "/tarjeta", destination: "/labs/tarjeta", permanent: false },
+      { source: "/tarjeta/:path*", destination: "/labs/tarjeta/:path*", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -34,7 +34,7 @@ function Meter({ value, max, tone }: { value: number; max: number; tone: "code" 
 function ChallengeRow({ c, now }: { c: OnchainChallenge; now: number }) {
   const days = Math.ceil((Number(c.deadline) - now / 1000) / 86_400);
   return (
-    <Link href={`/retos#reto-${c.id}`} className="block px-4 py-3 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none">
+    <Link href={`/labs/retos#reto-${c.id}`} className="block px-4 py-3 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none">
       <p className="text-[13px] text-muted-foreground">Patrocina {shortAddress(c.sponsor)}</p>
       <p className="mt-0.5 text-[15px] leading-snug font-semibold">{c.title}</p>
       <p className="mt-1 text-[13px] text-muted-foreground">
@@ -150,14 +150,14 @@ export function WeekView() {
 
   return (
     <Shell
-      active="/"
+      active="/labs"
       title="Mi semana"
       aside={
         <div className="flex flex-col gap-4">
           <section className="overflow-hidden rounded-2xl border border-border">
             <h2 className="px-4 pt-3 pb-1 text-xl font-semibold tracking-tight">Retos abiertos</h2>
             <div className="divide-y divide-border">{challengeList}</div>
-            <Link href="/retos" className="block px-4 py-3 text-[15px] text-brand hover:bg-white/[0.03]">
+            <Link href="/labs/retos" className="block px-4 py-3 text-[15px] text-brand hover:bg-white/[0.03]">
               Ver todos los retos
             </Link>
           </section>
@@ -273,7 +273,7 @@ export function WeekView() {
             <p className="relative mt-4 text-[15px] text-muted-foreground">Hoy moviste {todayMinutes} minutos. Mañana sigue la racha.</p>
           ) : (
             <Link
-              href="/?entreno=nuevo"
+              href="/labs?entreno=nuevo"
               scroll={false}
               className="relative mt-4 inline-flex h-9 items-center rounded-full bg-foreground px-4 text-[15px] font-semibold text-background focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >

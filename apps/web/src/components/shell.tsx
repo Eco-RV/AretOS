@@ -5,9 +5,9 @@ import { CalendarDays, IdCard, Plus, Trophy } from "lucide-react";
 import { useGithubLogin } from "@/lib/github";
 
 const nav = [
-  { href: "/", label: "Mi semana", icon: CalendarDays },
-  { href: "/retos", label: "Retos", icon: Trophy },
-  { href: "/tarjeta", label: "Tarjeta", icon: IdCard },
+  { href: "/labs", label: "Mi semana", icon: CalendarDays },
+  { href: "/labs/retos", label: "Retos", icon: Trophy },
+  { href: "/labs/tarjeta", label: "Tarjeta", icon: IdCard },
 ];
 
 const focus = "focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
@@ -72,14 +72,14 @@ export function Shell({
 
           <div className="ml-auto flex items-center gap-3 sm:ml-0">
             <Link
-              href="/?entreno=nuevo"
+              href="/labs?entreno=nuevo"
               className={`hidden h-10 items-center gap-2 rounded-full bg-foreground px-4 text-[15px] font-semibold text-background shadow-[0_0_24px_-6px_var(--brand)] transition-shadow hover:shadow-[0_0_30px_-4px_var(--brand)] md:flex ${focus}`}
             >
               <Plus className="size-[18px]" />
               Registrar entreno
             </Link>
             <Link
-              href="/?entreno=nuevo"
+              href="/labs?entreno=nuevo"
               aria-label="Registrar entreno"
               className={`flex size-10 items-center justify-center rounded-full bg-foreground text-background md:hidden ${focus}`}
             >

@@ -36,18 +36,18 @@ export function TarjetaView() {
   }, [gh.data, logged, today, login]);
 
   const query = card ? encodeCard(card) : "";
-  const imageUrl = `/tarjeta/imagen?${query}`;
-  const shareUrl = typeof window !== "undefined" && card ? `${window.location.origin}/tarjeta/compartir?${query}` : "";
+  const imageUrl = `/labs/tarjeta/imagen?${query}`;
+  const shareUrl = typeof window !== "undefined" && card ? `${window.location.origin}/labs/tarjeta/compartir?${query}` : "";
   const tweet = card
     ? `https://x.com/intent/post?text=${encodeURIComponent(`Mi semana en Aret: ${card.streak} ${card.streak === 1 ? "día" : "días"} de racha de commits y ${card.minutes.reduce((a, b) => a + b, 0)} minutos de movimiento.`)}&url=${encodeURIComponent(shareUrl)}`
     : "";
 
   return (
-    <Shell active="/tarjeta" title="Tarjeta">
+    <Shell active="/labs/tarjeta" title="Tarjeta">
       <section className="px-4 py-5">
         {!login ? (
           <p className="text-[15px] text-muted-foreground">
-            <Link href="/" className="text-brand hover:underline">
+            <Link href="/labs" className="text-brand hover:underline">
               Conectá tu GitHub
             </Link>{" "}
             para armar tu tarjeta de la semana.

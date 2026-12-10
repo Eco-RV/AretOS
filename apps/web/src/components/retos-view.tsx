@@ -247,7 +247,7 @@ function ChallengeItem({ c, wallet, github, onPaid }: { c: OnchainChallenge; wal
           <span className="text-[13px] text-muted-foreground">
             {!github ? (
               <>
-                Primero <Link href="/" className="text-brand hover:underline">conectá tu GitHub</Link>.
+                Primero <Link href="/labs" className="text-brand hover:underline">conectá tu GitHub</Link>.
               </>
             ) : (
               cavos.enabled ? "Conectá una wallet o entrá con Google o email para recibir el premio." : "Conectá tu wallet para recibir el premio."
@@ -278,7 +278,7 @@ function Retos() {
 
   return (
     <Shell
-      active="/retos"
+      active="/labs/retos"
       title="Retos"
       aside={
         <section className="rounded-2xl border border-border p-4">

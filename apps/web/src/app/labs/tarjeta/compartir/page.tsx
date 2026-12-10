@@ -16,7 +16,7 @@ function toParams(sp: Record<string, string | string[] | undefined>) {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const card = decodeCard(toParams(await searchParams));
   const { headline } = cardSummary(card);
-  const image = `/tarjeta/imagen?${encodeCard(card)}`;
+  const image = `/labs/tarjeta/imagen?${encodeCard(card)}`;
   return {
     title: `@${card.login} en Aret`,
     description: headline,
@@ -32,7 +32,7 @@ export default async function Compartir({ searchParams }: Props) {
     <main className="mx-auto flex min-h-dvh max-w-[760px] flex-col justify-center gap-6 px-4 py-10">
       {/* eslint-disable-next-line @next/next/no-img-element -- imagen generada por la ruta /tarjeta/imagen */}
       <img
-        src={`/tarjeta/imagen?${encodeCard(card)}`}
+        src={`/labs/tarjeta/imagen?${encodeCard(card)}`}
         alt={`Tarjeta de @${card.login}`}
         width={1200}
         height={630}
