@@ -120,7 +120,8 @@ begin
   v_base := lower(regexp_replace(
     coalesce(nullif(new.raw_user_meta_data ->> 'handle', ''), split_part(new.email, '@', 1), 'aret'),
     '[^a-zA-Z0-9_]', '', 'g'));
-  v_base := substr(rpad(v_base, 3, '0'), 1, 16);
+  -- Mínimo 3 caracteres (rellena con 0) y máximo 16, dejando lugar al sufijo numérico.
+  v_base := substr(case when length(v_base) < 3 then rpad(v_base, 3, '0') else v_base end, 1, 16);
   v_handle := v_base;
   while exists (select 1 from public.profiles where handle = v_handle) loop
     v_n := v_n + 1;

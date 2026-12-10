@@ -72,7 +72,7 @@ export const profileRepository = {
   async uploadAvatar(id: string, file: File): Promise<string> {
     const ext = file.name.split(".").pop()?.toLowerCase() || "png";
     const path = `${id}/avatar-${Date.now()}.${ext}`;
-    const { error } = await supabase().storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type });
+    const { error } = await supabase().storage.from("avatars").upload(path, file, { upsert: false, contentType: file.type });
     if (error) throw new Error(error.message);
     const url = supabase().storage.from("avatars").getPublicUrl(path).data.publicUrl;
     unwrap(await supabase().from("profiles").update({ avatar_url: url }).eq("id", id));

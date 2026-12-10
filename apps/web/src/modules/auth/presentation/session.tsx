@@ -74,7 +74,10 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   }, [load]);
 
   useEffect(() => {
-    if (state.status === "anon") router.replace(`/entrar?siguiente=${encodeURIComponent(pathname)}`);
+    if (state.status !== "anon") return;
+    // Sin Supabase configurado (p. ej. el deploy del demo) se muestra Labs en vez de la pantalla de configuración.
+    if (!supabaseConfigured) router.replace("/labs");
+    else router.replace(`/entrar?siguiente=${encodeURIComponent(pathname)}`);
   }, [state.status, router, pathname]);
 
   const ready = state.status === "ready" ? state : null;

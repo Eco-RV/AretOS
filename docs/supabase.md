@@ -13,7 +13,9 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
-4. **Authentication → Email templates → Magic link**: agregar `{{ .Token }}` para que el correo traiga el código de 6 dígitos que pide `/entrar`.
+4. **Correo (bloquea las invitaciones):**
+   - El SMTP por defecto de Supabase solo entrega a correos del equipo del proyecto y con un límite muy bajo por hora. Para que lleguen los códigos a familia y amigos hace falta **SMTP propio** (Authentication → Emails → SMTP Settings; p. ej. Resend, plan gratis) y subir el límite en Rate Limits.
+   - **Email templates:** agregar `{{ .Token }}` en **Magic link** y en **Confirm signup** (una cuenta nueva puede recibir la segunda), para que el correo traiga el código de 6 dígitos que pide `/entrar`.
 5. En `apps/web/.env.local`:
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
@@ -36,6 +38,10 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 | `activity`, `reactions` | Feed | `circle` o `members` |
 
 Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo), `members` (toda la red). La RLS la hace cumplir con helpers `security definer` (`is_group_member`, `shares_group_with`, `can_see`) para no recursar sobre `group_members`.
+
+## Privacidad
+
+`profiles` es legible por toda la red, incluidos `headline`, `skills` y `open_to_work`. Si la búsqueda de talento llega a abrirse a reclutadores externos, esos campos deben pasar a una tabla aparte con su propia política.
 
 ## Pruebas de RLS pendientes
 

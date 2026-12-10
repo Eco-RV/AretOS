@@ -284,7 +284,7 @@ export function SettingsView() {
                 </label>
                 <label className="flex items-center gap-2 text-[14px]">
                   <input type="checkbox" checked={d.openToWork} onChange={(e) => set("openToWork", e.target.checked)} className="size-4 accent-[var(--brand)]" />
-                  Aparecer en búsquedas de talento cuando existan (no se muestra en tu perfil)
+                  Abierto a oportunidades: no se muestra en tu perfil, pero otros miembros de Aret pueden leerlo. Servirá para la búsqueda de talento.
                 </label>
               </div>
             </details>
