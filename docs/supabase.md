@@ -9,7 +9,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```bash
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
-   npx supabase db push        # aplica las 3 migraciones
+   npx supabase db push        # aplica las 4 migraciones
    ```
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
@@ -21,8 +21,8 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable o anon key>
    ```
-   Las mismas dos variables van en Vercel.
-6. **Entrar primero vos.** El primer usuario de la instancia funda la red y no necesita código; desde ahí todo registro exige una invitación (Ajustes → Invitaciones).
+   Las mismas dos variables van en Vercel, después del paso 6.
+6. **Entrar primero vos, en local y antes de poner las variables en Vercel.** El primer correo que se registra funda la red, sea de quien sea. `/entrar` igual pide un código: marcá "Es mi primera vez" y escribí cualquier cosa (p. ej. `FUNDADOR`); para la primera cuenta no se valida. Desde ahí todo registro exige una invitación (Ajustes → Invitaciones).
 
 ## Modelo
 
@@ -43,6 +43,12 @@ Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo)
 
 `profiles` es legible por toda la red, incluidos `headline`, `skills` y `open_to_work`. Si la búsqueda de talento llega a abrirse a reclutadores externos, esos campos deben pasar a una tabla aparte con su propia política.
 
-## Pruebas de RLS pendientes
+## Permisos
 
-Con dos cuentas: A no ve medicamentos de B; A ve eventos de un grupo compartido y no los privados; registrarse sin código falla; un miembro no puede marcar `verified` en `linked_accounts`.
+Los proyectos nuevos de Supabase no exponen solas las tablas de `public` ([cambio de 2026](https://supabase.com/changelog/45329)). La migración 4 da los permisos tabla por tabla a `authenticated` y ninguno a `anon`. **Toda tabla nueva necesita su `grant` además de su RLS.**
+
+## Pruebas de RLS
+
+`npm test` en `apps/web` aplica las migraciones en un Postgres en memoria (PGlite) y prueba registro, medicamentos, eventos, feed, metas, grupos y `verified` (`src/shared/infrastructure/supabase/rls.test.ts`). `auth` y `storage` son dobles mínimos.
+
+Pendiente en el proyecto real, con dos cuentas: registrarse sin código falla; A no ve medicamentos de B; A ve los eventos de un grupo compartido y no los privados; subir un avatar.

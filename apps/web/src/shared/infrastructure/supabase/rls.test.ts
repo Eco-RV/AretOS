@@ -1,0 +1,306 @@
+// Pruebas de las migraciones de supabase/ contra un Postgres en memoria (PGlite).
+// Los esquemas auth, storage y extensions son dobles mínimos: esto prueba el SQL
+// del repo, no reemplaza la prueba con dos cuentas en el proyecto real.
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+const migrations = fileURLToPath(new URL("../../../../../../supabase/migrations/", import.meta.url));
+
+const ANA = "00000000-0000-0000-0000-00000000000a"; // funda la red
+const BETO = "00000000-0000-0000-0000-00000000000b"; // comparte grupo con Ana
+const CARO = "00000000-0000-0000-0000-00000000000c"; // está en la red, sin grupos
+
+const STUBS = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema extensions;
+  create schema auth;
+  create schema storage;
+  grant usage on schema public, extensions, auth, storage to anon, authenticated, service_role;
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as
+    $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as
+    $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+`;
+
+// Supabase dejó de exponer solas las tablas nuevas de public. Las migraciones
+// tienen que dar el mismo resultado en un proyecto con cualquiera de los dos valores.
+const OPEN_DEFAULTS = "alter default privileges in schema public grant all on tables to anon, authenticated, service_role;";
+
+describe.each([
+  ["tablas expuestas por defecto", true],
+  ["tablas cerradas por defecto", false],
+])("RLS · %s", (_name, open) => {
+  let db: PGlite;
+
+  const signUp = (id: string, email: string, meta: object = {}) =>
+    db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, email, JSON.stringify(meta)]);
+
+  async function as(user: string | null) {
+    await db.exec("reset role");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [user ? JSON.stringify({ sub: user }) : ""]);
+    await db.exec(`set local role ${user ? "authenticated" : "anon"}`);
+  }
+
+  async function rows<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+    return (await db.query<T>(sql, params)).rows;
+  }
+
+  async function id(sql: string, params: unknown[] = []): Promise<string> {
+    return (await rows<{ id: string }>(sql, params))[0].id;
+  }
+
+  /** Corre algo que tiene que fallar, sin perder la transacción de la prueba. */
+  async function rejects(run: () => Promise<unknown>, message: RegExp) {
+    await db.exec("savepoint s");
+    await expect(run()).rejects.toThrow(message);
+    await db.exec("rollback to savepoint s");
+  }
+
+  const RLS = /row-level security/;
+
+  beforeAll(async () => {
+    db = await PGlite.create({ extensions: { pgcrypto } });
+    await db.exec(STUBS);
+    if (open) await db.exec(OPEN_DEFAULTS);
+    for (const f of readdirSync(migrations).filter((f) => f.endsWith(".sql")).sort()) {
+      await db.exec(readFileSync(migrations + f, "utf8"));
+    }
+    await signUp(ANA, "ana@example.com");
+    await db.query("insert into public.invites (code, created_by, max_uses) values ('RED', $1, 2)", [ANA]);
+    await signUp(BETO, "beto@example.com", { invite_code: "red" });
+    await signUp(CARO, "caro@example.com", { invite_code: "RED" });
+    await db.query("insert into public.groups (name, owner, invite_code) values ('Familia', $1, 'FAMILIA')", [ANA]);
+    await db.query("insert into public.group_members (group_id, user_id) select id, $1 from public.groups", [BETO]);
+  }, 60_000);
+
+  afterAll(() => db?.close());
+  beforeEach(() => db.exec("begin"));
+  afterEach(() => db.exec("rollback"));
+
+  describe("registro por invitación", () => {
+    const NEW = "00000000-0000-0000-0000-0000000000ff";
+    const INVALID = /solo por invitación/;
+
+    it("rechaza sin código, con código inventado, vencido o agotado", async () => {
+      await db.exec("insert into public.invites (code, expires_at) values ('VIEJO', now() - interval '1 minute')");
+      await rejects(() => signUp(NEW, "x@example.com"), INVALID);
+      await rejects(() => signUp(NEW, "x@example.com", { invite_code: "NOEXISTE" }), INVALID);
+      await rejects(() => signUp(NEW, "x@example.com", { invite_code: "VIEJO" }), INVALID);
+      await rejects(() => signUp(NEW, "x@example.com", { invite_code: "RED" }), INVALID); // 2 de 2 usos
+    });
+
+    it("acepta un código creado por un miembro y crea el perfil", async () => {
+      await as(BETO);
+      const [{ code }] = await rows<{ code: string }>("select code from public.create_invite()");
+      await db.exec("reset role");
+      await signUp(NEW, "nuevo@example.com", { invite_code: code });
+      expect(await rows("select handle from public.profiles where id = $1", [NEW])).toEqual([{ handle: "nuevo" }]);
+    });
+
+    it("las invitaciones solo las ve su dueño y no se insertan a mano", async () => {
+      await as(ANA);
+      expect(await rows("select code from public.invites")).toHaveLength(1);
+      await as(BETO);
+      expect(await rows("select code from public.invites")).toHaveLength(0);
+      await rejects(() => db.exec("insert into public.invites (code) values ('TRUCHO')"), /permission denied|row-level security/);
+    });
+  });
+
+  it("sin sesión no se lee ninguna tabla", async () => {
+    const tables = await rows<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'");
+    expect(tables.length).toBeGreaterThanOrEqual(14);
+    await as(null);
+    for (const { tablename } of tables) {
+      await rejects(() => db.exec(`select * from public.${tablename}`), /permission denied for table/);
+    }
+  });
+
+  describe("hábitos y medicamentos", () => {
+    it("un medicamento y sus check-ins solo los ve su dueño", async () => {
+      await as(ANA);
+      const med = await id("insert into public.habits (title, kind) values ('Pastilla', 'medication') returning id");
+      const walk = await id("insert into public.habits (title, visibility) values ('Caminar', 'circle') returning id");
+      await db.query("insert into public.checkins (habit_id, local_date) values ($1, '2026-12-25'), ($2, '2026-12-25')", [med, walk]);
+      expect(await rows("select id from public.checkins")).toHaveLength(2);
+      await as(BETO);
+      expect(await rows("select id from public.habits")).toEqual([{ id: walk }]);
+      expect(await rows("select habit_id from public.checkins")).toEqual([{ habit_id: walk }]);
+      await as(CARO);
+      expect(await rows("select id from public.habits")).toEqual([]);
+    });
+
+    it("un medicamento no se puede compartir, ni al crearlo ni después", async () => {
+      await as(ANA);
+      const med = await id("insert into public.habits (title, kind) values ('Pastilla', 'medication') returning id");
+      const care = await id("insert into public.habits (title, kind, visibility) values ('Crema', 'care', 'members') returning id");
+      const c = /medication_is_private/;
+      await rejects(() => db.exec("insert into public.habits (title, kind, visibility) values ('X', 'medication', 'circle')"), c);
+      await rejects(() => db.query("update public.habits set visibility = 'members' where id = $1", [med]), c);
+      await rejects(() => db.query("update public.habits set kind = 'medication' where id = $1", [care]), c);
+    });
+
+    it("nadie marca ni mueve un check-in al hábito de otra persona", async () => {
+      await as(ANA);
+      const hers = await id("insert into public.habits (title, visibility) values ('Leer', 'circle') returning id");
+      await as(BETO);
+      const his = await id("insert into public.habits (title) values ('Correr') returning id");
+      await rejects(() => db.query("insert into public.checkins (habit_id, local_date) values ($1, '2026-12-25')", [hers]), RLS);
+      await db.query("insert into public.checkins (habit_id, local_date) values ($1, '2026-12-25')", [his]);
+      await rejects(() => db.query("update public.checkins set habit_id = $1 where habit_id = $2", [hers, his]), RLS);
+    });
+
+    it("marcar dos veces el mismo día funciona (upsert de la app)", async () => {
+      await as(ANA);
+      const h = await id("insert into public.habits (title) values ('Leer') returning id");
+      for (let i = 0; i < 2; i++) {
+        await db.query(
+          "insert into public.checkins (habit_id, local_date) values ($1, '2026-12-25') on conflict (habit_id, local_date) do update set habit_id = excluded.habit_id, local_date = excluded.local_date",
+          [h],
+        );
+      }
+      expect(await rows("select id from public.checkins")).toHaveLength(1);
+    });
+  });
+
+  describe("eventos", () => {
+    const event = (title: string, visibility: string) =>
+      id(
+        `insert into public.events (title, starts_at, visibility, group_id)
+         values ($1, now(), $2, case when $2 = 'group' then (select id from public.groups) end) returning id`,
+        [title, visibility],
+      );
+    const titles = async () => (await rows<{ title: string }>("select title from public.events order by title")).map((r) => r.title);
+    const feed = async () => (await rows<{ body: string }>("select body from public.activity order by body")).map((r) => r.body);
+
+    it("cada quien ve solo lo que le toca", async () => {
+      await as(ANA);
+      for (const v of ["private", "group", "circle", "members"]) await event(v, v);
+      expect(await titles()).toEqual(["circle", "group", "members", "private"]);
+      await as(BETO);
+      expect(await titles()).toEqual(["circle", "group", "members"]);
+      expect(await feed()).toEqual(["circle", "members"]);
+      await as(CARO);
+      expect(await titles()).toEqual(["members"]);
+      expect(await feed()).toEqual(["members"]);
+    });
+
+    it.each(["private", "group"])("al pasarlo a %s, su título sale del feed", async (visibility) => {
+      await as(ANA);
+      const e = await event("Cita médica", "circle");
+      await as(BETO);
+      expect(await feed()).toEqual(["Cita médica"]);
+      await as(ANA);
+      await db.query("update public.events set visibility = $2, group_id = (select id from public.groups) where id = $1", [e, visibility]);
+      await as(BETO);
+      expect(await feed()).toEqual([]);
+    });
+
+    it("el feed sigue el título y la visibilidad del evento", async () => {
+      await as(ANA);
+      const e = await event("Asado", "members");
+      await db.query("update public.events set title = 'Cena', visibility = 'circle' where id = $1", [e]);
+      await as(CARO);
+      expect(await feed()).toEqual([]);
+      await as(BETO);
+      expect(await feed()).toEqual(["Cena"]);
+    });
+
+    it("al borrarlo, sale del feed", async () => {
+      await as(ANA);
+      const e = await event("Asado", "circle");
+      await db.query("delete from public.events where id = $1", [e]);
+      expect(await feed()).toEqual([]);
+    });
+
+    it("solo se responde a eventos visibles", async () => {
+      await as(ANA);
+      const hidden = await event("Sorpresa", "private");
+      const shown = await event("Asado", "circle");
+      const upsert = "insert into public.event_rsvps (event_id, user_id, status) values ($1, $2, $3) on conflict (event_id, user_id) do update set status = excluded.status";
+      await as(BETO);
+      await rejects(() => db.query(upsert, [hidden, BETO, "going"]), RLS);
+      await db.query(upsert, [shown, BETO, "going"]);
+      await db.query(upsert, [shown, BETO, "no"]);
+      expect(await rows("select status from public.event_rsvps")).toEqual([{ status: "no" }]);
+      await rejects(() => db.query("update public.event_rsvps set event_id = $1 where event_id = $2", [hidden, shown]), RLS);
+      await rejects(() => db.query("update public.event_rsvps set event_id = $1", [hidden]), RLS);
+    });
+  });
+
+  describe("metas", () => {
+    it("una meta cumplida sale del feed al hacerla privada o borrarla", async () => {
+      await as(ANA);
+      const g = "insert into public.goals (title, visibility) values ($1, 'members') returning id";
+      const a = await id(g, ["Deudas"]);
+      const b = await id(g, ["Terapia"]);
+      await db.exec("update public.goals set status = 'done'");
+      await as(CARO);
+      expect(await rows("select id from public.activity where kind = 'goal_done'")).toHaveLength(2);
+      await as(ANA);
+      await db.query("update public.goals set visibility = 'private' where id = $1", [a]);
+      await db.query("delete from public.goals where id = $1", [b]);
+      await as(CARO);
+      expect(await rows("select id from public.activity")).toEqual([]);
+    });
+
+    it("los pasos siguen la visibilidad de la meta y solo los edita su dueño", async () => {
+      await as(ANA);
+      const g = await id("insert into public.goals (title, visibility) values ('Leer más', 'circle') returning id");
+      await db.query("insert into public.goal_steps (goal_id, title) values ($1, 'Elegir libro')", [g]);
+      await as(BETO);
+      expect(await rows("select title from public.goal_steps")).toHaveLength(1);
+      expect(await rows("update public.goal_steps set done = true returning id")).toEqual([]);
+      await as(CARO);
+      expect(await rows("select title from public.goal_steps")).toEqual([]);
+    });
+  });
+
+  it("nadie marca verified en sus cuentas", async () => {
+    await as(ANA);
+    await rejects(() => db.exec("insert into public.linked_accounts (provider, external_id, verified) values ('steam', 'ana', true)"), RLS);
+    await db.exec("insert into public.linked_accounts (provider, external_id) values ('steam', 'ana')");
+    await rejects(() => db.exec("update public.linked_accounts set verified = true"), RLS);
+    await db.exec("update public.linked_accounts set external_id = 'ana2'");
+    expect(await rows("select external_id, verified from public.linked_accounts")).toEqual([{ external_id: "ana2", verified: false }]);
+  });
+
+  it("a mano solo se publica lo que publica la app, y como uno mismo", async () => {
+    await as(BETO);
+    for (const kind of ["post", "day_complete", "streak"]) {
+      await db.query("insert into public.activity (kind, body) values ($1, 'x')", [kind]);
+    }
+    for (const kind of ["goal_done", "event_new", "joined"]) {
+      await rejects(() => db.query("insert into public.activity (kind, body) values ($1, 'x')", [kind]), RLS);
+    }
+    await rejects(() => db.query("insert into public.activity (actor, kind) values ($1, 'post')", [ANA]), RLS);
+  });
+
+  it("a un grupo se entra solo con código", async () => {
+    await as(CARO);
+    const group = "select id from public.groups";
+    expect(await rows(group)).toEqual([]);
+    await rejects(() => db.exec("select public.join_group('NADA')"), /Código de grupo inválido/);
+    await db.exec("select public.join_group('familia')");
+    expect(await rows(group)).toHaveLength(1);
+    const [{ id: gid }] = await rows<{ id: string }>(group);
+    await rejects(
+      () => db.query("insert into public.group_members (group_id, user_id) values ($1, $2)", [gid, CARO]),
+      /permission denied|row-level security/,
+    );
+    expect(await rows("insert into public.groups (name) values ('Amigos') returning owner")).toEqual([{ owner: CARO }]);
+  });
+
+  it("cada quien edita solo su perfil", async () => {
+    await as(BETO);
+    expect(await rows("update public.profiles set bio = 'hola' returning id")).toEqual([{ id: BETO }]);
+  });
+});
