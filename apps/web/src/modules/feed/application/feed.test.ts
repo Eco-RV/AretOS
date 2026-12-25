@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityItem } from "../domain/activity";
-import { publishPost, removePost, type FeedRepository, type PhotoStorage } from "./feed";
+import { addComment, publishPost, removePost, type CommentRepository, type FeedRepository, type PhotoStorage } from "./feed";
 
 function setup(failing: "post" | "removePhoto" | null = null) {
   const log: string[] = [];
@@ -63,5 +63,27 @@ describe("removePost", () => {
     const { log, deps } = setup("removePhoto");
     await removePost(deps, item);
     expect(log).toEqual(["remove p1"]);
+  });
+});
+
+describe("addComment", () => {
+  const repo = {
+    async add(activityId, body) {
+      if (activityId === "ajena") throw new Error("No tenés permiso para hacer eso.");
+      return { id: "c1", author: "ana", body, createdAt: "2026-12-25T00:00:00Z" };
+    },
+  } as Partial<CommentRepository> as CommentRepository;
+
+  it("guarda el texto sin espacios de más y devuelve el comentario", async () => {
+    expect(await addComment(repo, "p1", "  ¡Vamos! ")).toMatchObject({ ok: true, value: { body: "¡Vamos!" } });
+  });
+
+  it("no manda comentarios vacíos ni de más de 500 caracteres", async () => {
+    expect((await addComment(repo, "p1", "  ")).ok).toBe(false);
+    expect((await addComment(repo, "p1", "a".repeat(501))).ok).toBe(false);
+  });
+
+  it("devuelve el error de la base", async () => {
+    expect(await addComment(repo, "ajena", "hola")).toEqual({ ok: false, error: "No tenés permiso para hacer eso." });
   });
 });

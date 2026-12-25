@@ -12,11 +12,11 @@ export const supabaseActivity: ActivityPublisher = {
   },
 };
 
-type Row = { id: string; actor: string; kind: string; body: string; payload: Record<string, unknown>; visibility: string; created_at: string; photo_path?: string | null };
+type Row = { id: string; actor: string; kind: string; body: string; payload: Record<string, unknown>; visibility: string; created_at: string; photo_path?: string | null; comments: { count: number }[] };
 
 export const supabaseFeedRepository: FeedRepository = {
   async latest(limit, before) {
-    let q = supabase().from("activity").select("*").order("created_at", { ascending: false }).limit(limit);
+    let q = supabase().from("activity").select("*, comments(count)").order("created_at", { ascending: false }).limit(limit);
     if (before) q = q.lt("created_at", before);
     const rows = unwrap(await q) as Row[];
     const ids = rows.map((r) => r.id);
@@ -38,6 +38,7 @@ export const supabaseFeedRepository: FeedRepository = {
         visibility: r.visibility as ActivityItem["visibility"],
         createdAt: r.created_at,
         photo: r.photo_path ? { path: r.photo_path, url: links.get(r.photo_path) ?? null } : null,
+        commentCount: r.comments[0]?.count ?? 0,
         reactions: reactions
           .filter((x) => x.activity_id === r.id)
           .map((x): Reaction => ({ userId: x.user_id, emoji: x.emoji as ReactionEmoji })),

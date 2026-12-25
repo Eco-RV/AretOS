@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ImagePlus, Trash2, X } from "lucide-react";
+import { ImagePlus, MessageCircle, Trash2, X } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { isPlanId } from "@/modules/calendar/domain/plan";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
 import { Avatar } from "@/shared/presentation/avatar";
 import { card, chip, focusRing, ghostButton, pillButton } from "@/shared/presentation/app-shell";
 import { publishPost, removePost, toggleReaction } from "../application/feed";
-import { describe, reactionEmojis, summarizeReactions, timeAgo, type ActivityItem } from "../domain/activity";
+import { commentsLabel, describe, reactionEmojis, summarizeReactions, timeAgo, type ActivityItem } from "../domain/activity";
 import { preparePhoto, supabasePhotos } from "../infrastructure/photo";
 import { supabaseFeedRepository as repo } from "../infrastructure/supabase-activity";
+import { Comments } from "./comments";
 
 const PAGE = 30;
 const deps = { repo, photos: supabasePhotos };
@@ -20,6 +21,7 @@ export function Feed() {
   const { userId, profile } = useSession();
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [more, setMore] = useState(false);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [text, setText] = useState("");
   const [visibility, setVisibility] = useState<"circle" | "members">("circle");
   const [photo, setPhoto] = useState<{ blob: Blob; preview: string } | null>(null);
@@ -48,6 +50,14 @@ export function Feed() {
     dropPhoto();
     setError(null);
     load().catch((err) => setError((err as Error).message));
+  }
+
+  function toggleComments(id: string) {
+    setOpen((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   function dropPhoto() {
@@ -173,7 +183,21 @@ export function Feed() {
                           </button>
                         ))}
                     </span>
+                    <button
+                      type="button"
+                      aria-expanded={open.has(item.id)}
+                      onClick={() => toggleComments(item.id)}
+                      className={`ml-auto flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] text-muted-foreground hover:text-foreground ${focusRing}`}
+                    >
+                      <MessageCircle className="size-4" aria-hidden /> {commentsLabel(item.commentCount)}
+                    </button>
                   </div>
+                  {open.has(item.id) ? (
+                    <Comments
+                      item={item}
+                      onCount={(commentCount) => setItems((xs) => xs?.map((x) => (x.id === item.id ? { ...x, commentCount } : x)) ?? null)}
+                    />
+                  ) : null}
                 </div>
                 {item.actor === userId ? (
                   <button

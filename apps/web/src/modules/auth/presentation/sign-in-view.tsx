@@ -4,12 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { field, pillButton } from "@/shared/presentation/app-shell";
 import { supabase, supabaseConfigured } from "@/shared/infrastructure/supabase/client";
-import { normalizeEmail, normalizeInvite } from "../application/auth";
+import { normalizeEmail, normalizeInvite, safeNext } from "../application/auth";
 import { supabaseAuth } from "../infrastructure/supabase-auth";
-
-function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
-}
 
 export function SignInView() {
   const router = useRouter();

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Profile } from "@/modules/profile/domain/profile";
 import { profileRepository } from "@/modules/profile/infrastructure/supabase-profile-repository";
 import { supabase, supabaseConfigured } from "@/shared/infrastructure/supabase/client";
+import { signInPath } from "../application/auth";
 
 type Session = {
   userId: string;
@@ -77,7 +78,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     if (state.status !== "anon") return;
     // Sin Supabase configurado (p. ej. el deploy del demo) se muestra Labs en vez de la pantalla de configuración.
     if (!supabaseConfigured) router.replace("/labs");
-    else router.replace(`/entrar?siguiente=${encodeURIComponent(pathname)}`);
+    else router.replace(signInPath(pathname, window.location.search));
   }, [state.status, router, pathname]);
 
   const ready = state.status === "ready" ? state : null;

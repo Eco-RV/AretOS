@@ -17,7 +17,10 @@ export type ActivityItem = {
   /** url es null si la foto no se pudo cargar. */
   photo: { path: string; url: string | null } | null;
   reactions: Reaction[];
+  commentCount: number;
 };
+
+export type Comment = { id: string; author: string; body: string; createdAt: string };
 
 /** Texto de la actividad, en tercera persona, para el feed. */
 export function describe(item: ActivityItem): string {
@@ -56,6 +59,23 @@ export function validatePost(body: string, hasPhoto = false): Result<string> {
   if (!text && !hasPhoto) return fail("Escribí algo");
   if (text.length > 500) return fail("Máximo 500 caracteres");
   return ok(text);
+}
+
+export function validateComment(body: string): Result<string> {
+  const text = body.trim();
+  if (!text) return fail("Escribí algo");
+  if (text.length > 500) return fail("Máximo 500 caracteres");
+  return ok(text);
+}
+
+/** Lo borra quien lo escribió o quien hizo la publicación. La base aplica la misma regla. */
+export function canDeleteComment(comment: Comment, item: Pick<ActivityItem, "actor">, me: string): boolean {
+  return comment.author === me || item.actor === me;
+}
+
+export function commentsLabel(count: number): string {
+  if (count === 0) return "Comentar";
+  return count === 1 ? "1 comentario" : `${count} comentarios`;
 }
 
 export function timeAgo(iso: string, now = new Date()): string {

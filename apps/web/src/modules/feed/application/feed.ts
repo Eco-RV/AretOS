@@ -1,5 +1,5 @@
 import { fail, ok, type Result } from "@/shared/domain/visibility";
-import { photoPath, validatePost, type ActivityItem, type ReactionEmoji } from "../domain/activity";
+import { photoPath, validateComment, validatePost, type ActivityItem, type Comment, type ReactionEmoji } from "../domain/activity";
 
 export type FeedRepository = {
   latest(limit: number, before?: string): Promise<ActivityItem[]>;
@@ -7,6 +7,12 @@ export type FeedRepository = {
   remove(id: string): Promise<void>;
   react(activityId: string, emoji: ReactionEmoji): Promise<void>;
   unreact(activityId: string, emoji: ReactionEmoji, userId: string): Promise<void>;
+};
+
+export type CommentRepository = {
+  of(activityId: string): Promise<Comment[]>;
+  add(activityId: string, body: string): Promise<Comment>;
+  remove(id: string): Promise<void>;
 };
 
 export type PhotoStorage = {
@@ -40,6 +46,16 @@ export async function removePost({ repo, photos }: Deps, item: ActivityItem): Pr
   await repo.remove(item.id);
   // Sin la publicación, la foto ya no la ve nadie más; si falla el borrado, solo ocupa espacio.
   if (item.photo) await photos.remove(item.photo.path).catch(() => {});
+}
+
+export async function addComment(repo: CommentRepository, activityId: string, body: string): Promise<Result<Comment>> {
+  const v = validateComment(body);
+  if (!v.ok) return v;
+  try {
+    return ok(await repo.add(activityId, v.value));
+  } catch (e) {
+    return fail((e as Error).message);
+  }
 }
 
 /** Alterna una reacción y devuelve el item actualizado de forma optimista. */

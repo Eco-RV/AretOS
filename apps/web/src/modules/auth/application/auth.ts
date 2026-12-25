@@ -6,6 +6,16 @@ export type AuthPort = {
   signOut(): Promise<void>;
 };
 
+/** Ruta de ingreso que recuerda a dónde iba la persona, con sus parámetros (p. ej. el código de un grupo). */
+export function signInPath(pathname: string, search = ""): string {
+  return `/entrar?siguiente=${encodeURIComponent(pathname + search)}`;
+}
+
+/** Destino después de entrar. Solo rutas de Aret: el navegador lee `//` y `/\\` como otro sitio. */
+export function safeNext(value: string | null): string {
+  return value && /^\/(?![/\\])/.test(value) && !/[\t\r\n]/.test(value) ? value : "/";
+}
+
 export function normalizeEmail(email: string): string | null {
   const e = email.trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;

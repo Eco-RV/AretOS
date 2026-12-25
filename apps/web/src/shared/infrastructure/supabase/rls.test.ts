@@ -118,7 +118,7 @@ describe.each([
 
   it("sin sesión no se lee ninguna tabla", async () => {
     const tables = await rows<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'");
-    expect(tables.length).toBeGreaterThanOrEqual(14);
+    expect(tables.length).toBeGreaterThanOrEqual(15);
     await as(null);
     for (const { tablename } of tables) {
       await rejects(() => db.exec(`select * from public.${tablename}`), /permission denied for table/);
@@ -350,6 +350,66 @@ describe.each([
       expect(await rows("delete from storage.objects returning id")).toEqual([]);
       await as(ANA);
       expect(await rows("delete from storage.objects returning name")).toEqual([{ name: path }]);
+    });
+  });
+
+  describe("comentarios", () => {
+    const publish = (visibility: string) => id("insert into public.activity (kind, body, visibility) values ('post', 'hola', $1) returning id", [visibility]);
+    const comment = (post: string, body = "¡Vamos!") => id("insert into public.comments (activity_id, body) values ($1, $2) returning id", [post, body]);
+    const seen = () => rows<{ id: string }>("select id from public.comments");
+    const remove = (c: string) => rows("delete from public.comments where id = $1 returning id", [c]);
+
+    it("se ven y se escriben solo donde se ve la publicación", async () => {
+      await as(ANA);
+      const post = await publish("circle");
+      await as(BETO);
+      const c = await comment(post);
+      expect(await seen()).toEqual([{ id: c }]);
+      await as(CARO);
+      expect(await seen()).toEqual([]);
+      await rejects(() => comment(post), RLS);
+    });
+
+    it("autor y fecha los pone la base, y no se editan", async () => {
+      await as(ANA);
+      const post = await publish("members");
+      const denied = /permission denied/;
+      await rejects(() => db.query("insert into public.comments (activity_id, body, author) values ($1, 'x', $2)", [post, BETO]), denied);
+      await rejects(() => db.query("insert into public.comments (activity_id, body, created_at) values ($1, 'x', '2020-01-01')", [post]), denied);
+      const c = await comment(post);
+      expect(await rows("select author from public.comments")).toEqual([{ author: ANA }]);
+      await rejects(() => db.query("update public.comments set body = 'y' where id = $1", [c]), denied);
+    });
+
+    it("no se guardan vacíos ni de más de 500 caracteres", async () => {
+      await as(ANA);
+      const post = await publish("circle");
+      await rejects(() => comment(post, "  "), /check constraint/);
+      await rejects(() => comment(post, "a".repeat(501)), /check constraint/);
+    });
+
+    it("los borra quien comentó o quien publicó, nadie más", async () => {
+      await as(ANA);
+      const post = await publish("members");
+      await as(BETO);
+      const [one, two] = [await comment(post), await comment(post)];
+      await as(CARO);
+      expect(await remove(one)).toEqual([]);
+      await as(BETO);
+      expect(await remove(one)).toHaveLength(1);
+      await as(ANA);
+      expect(await remove(two)).toHaveLength(1);
+    });
+
+    it("se van con la publicación, también si el evento pasa a privado", async () => {
+      await as(ANA);
+      const event = await id("insert into public.events (title, starts_at, visibility) values ('Cena', now(), 'circle') returning id");
+      await as(BETO);
+      await comment(await id("select id from public.activity where kind = 'event_new'"));
+      await as(ANA);
+      await db.query("update public.events set visibility = 'private' where id = $1", [event]);
+      await db.exec("reset role");
+      expect(await seen()).toEqual([]);
     });
   });
 
