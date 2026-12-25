@@ -98,12 +98,12 @@ export function Comments({ item, onCount }: { item: ActivityItem; onCount: (coun
         </ul>
       ) : null}
       {comments ? (
-        <form onSubmit={send} className="flex gap-2">
+        <form onSubmit={send} className="flex items-center gap-2">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={500}
-            placeholder="Escribí un comentario"
+            placeholder="Comentá algo"
             aria-label="Comentario"
             className={`h-9 min-w-0 flex-1 rounded-full border border-border bg-transparent px-4 text-[16px] placeholder:text-muted-foreground ${focusRing}`}
           />
