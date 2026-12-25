@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localDate } from "@/shared/domain/local-date";
 import type { CalendarEvent, RsvpStatus } from "./event";
-import { answerOf, dayLabel, goingTo, isOver, isPlanId, nextPlan, planTimes, upcomingPlans, whatsappLink } from "./plan";
+import { answerOf, dayLabel, goingTo, isOver, isPlanId, lineup, nextPlan, planTimes, upcomingPlans, whatsappLink } from "./plan";
 
 const tz = "America/Costa_Rica";
 const now = new Date("2026-12-25T18:00:00Z"); // 25 dic, mediodía en CR
@@ -46,6 +46,24 @@ describe("asistencia", () => {
 
   it("quien no respondió queda sin respuesta", () => {
     expect(answerOf(plan("a", "2026-12-26T01:00:00Z"), "beto")).toBeNull();
+  });
+});
+
+describe("lineup", () => {
+  const e = plan("a", "2026-12-26T01:00:00Z", { rsvps: [says("beto", "going"), says("caro", "no"), says("dani", "maybe"), says("yo", "going")] });
+  const members = ["ana", "beto", "caro", "dani", "eli", "yo"];
+
+  it("separa quién va de quién falta, sin contar a quien dijo que no", () => {
+    expect(lineup(e, "yo", members, 8)).toEqual({ going: ["ana", "beto", "yo"], moreGoing: 0, pending: ["dani", "eli"], morePending: 0 });
+  });
+
+  it("sin grupo no hay pendientes", () => {
+    expect(lineup(e, "yo", [], 8).pending).toEqual([]);
+  });
+
+  it("si no caben todos, me deja a la vista y cuenta el resto", () => {
+    const many = { ...e, rsvps: [..."bcdefg"].map((u) => says(u, "going")).concat(says("yo", "going")) };
+    expect(lineup(many, "yo", ["zoe"], 4)).toEqual({ going: ["ana", "b", "yo"], moreGoing: 5, pending: [], morePending: 1 });
   });
 });
 

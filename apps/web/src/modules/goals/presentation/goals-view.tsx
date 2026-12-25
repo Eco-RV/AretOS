@@ -42,7 +42,7 @@ function GoalDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-border bg-background sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-background p-5 sm:max-w-lg sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl">Nueva meta</DialogTitle>
           <DialogDescription>Algo que querés lograr. Partila en pasos para ver el avance.</DialogDescription>
@@ -144,7 +144,7 @@ export function GoalCard({ goal, editable, onChanged }: { goal: Goal; editable: 
                 aria-pressed={s.done}
                 aria-label={`${s.done ? "Desmarcar" : "Marcar"} ${s.title}`}
                 onClick={() => run(() => repo.setStepDone(s.id, !s.done))}
-                className={`flex size-6 shrink-0 items-center justify-center rounded-md border ${focusRing} ${s.done ? "border-brand bg-brand text-black" : "border-border"}`}
+                className={`flex size-6 shrink-0 items-center justify-center rounded-md border ${focusRing} ${s.done ? "border-brand bg-brand text-primary-foreground" : "border-input"}`}
               >
                 {s.done ? <Check className="size-3.5" strokeWidth={3} /> : null}
               </button>
@@ -227,7 +227,7 @@ export function GoalsView() {
       <div className="mb-5 flex flex-wrap gap-2" aria-label="Estado">
         {(["active", "done", "paused"] as GoalStatus[]).map((s) => (
           <button key={s} aria-pressed={tab === s} onClick={() => setTab(s)} className={chip}>
-            {goalStatusLabels[s]} <span className="ml-1 text-muted-foreground">{count(s)}</span>
+            {goalStatusLabels[s]} <span className="ml-1 opacity-75">{count(s)}</span>
           </button>
         ))}
       </div>

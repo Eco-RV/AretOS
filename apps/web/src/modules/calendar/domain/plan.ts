@@ -25,6 +25,21 @@ export function goingTo(e: CalendarEvent): string[] {
 
 const byStart = (a: CalendarEvent, b: CalendarEvent) => a.startsAt.getTime() - b.startsAt.getTime();
 
+export type Lineup = { going: string[]; moreGoing: number; pending: string[]; morePending: number };
+
+/** Quién va y quién falta por responder, en `max` lugares. Si no caben todos, yo sigo a la vista. "Tal vez" cuenta como pendiente. */
+export function lineup(e: CalendarEvent, me: string, members: string[], max: number): Lineup {
+  const all = goingTo(e);
+  let going = all;
+  if (all.length > max) {
+    going = all.slice(0, max - 1);
+    if (all.includes(me) && !going.includes(me)) going = [...going.slice(0, -1), me];
+  }
+  const waiting = members.filter((id) => !["going", "no"].includes(answerOf(e, id) ?? ""));
+  const pending = waiting.slice(0, Math.max(0, max - all.length));
+  return { going, moreGoing: all.length - going.length, pending, morePending: waiting.length - pending.length };
+}
+
 export function upcomingPlans(events: CalendarEvent[], now: Date, timeZone: string): CalendarEvent[] {
   return events.filter((e) => isPlan(e) && !isOver(e, now, timeZone)).sort(byStart);
 }
@@ -44,6 +59,15 @@ export function dayLabel(date: LocalDate, today: LocalDate): string {
     year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
     timeZone: "UTC",
   });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const part = (date: LocalDate, options: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00:00Z`).toLocaleDateString("es-CR", { ...options, timeZone: "UTC" });
+
+export const monthLabel = (date: LocalDate) => part(date, { month: "short" }).replace(".", "");
+
+export function weekdayLabel(date: LocalDate): string {
+  const text = part(date, { weekday: "long" });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

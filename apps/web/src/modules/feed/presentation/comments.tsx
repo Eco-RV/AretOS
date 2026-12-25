@@ -105,7 +105,7 @@ export function Comments({ item, onCount }: { item: ActivityItem; onCount: (coun
             maxLength={500}
             placeholder="Comentá algo"
             aria-label="Comentario"
-            className={`h-9 min-w-0 flex-1 rounded-full border border-border bg-transparent px-4 text-[16px] placeholder:text-muted-foreground ${focusRing}`}
+            className={`h-9 min-w-0 flex-1 rounded-full border border-input bg-transparent px-4 text-[16px] placeholder:text-muted-foreground ${focusRing}`}
           />
           <button disabled={busy || !text.trim()} className={`${ghostButton} h-9 text-[14px]`}>
             Enviar

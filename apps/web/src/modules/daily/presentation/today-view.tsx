@@ -32,7 +32,7 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
         strokeDasharray={c}
         strokeDashoffset={c * (1 - pct)}
         transform="rotate(-90 60 60)"
-        style={{ transition: "stroke-dashoffset 600ms cubic-bezier(.65,0,.35,1)", filter: pct === 1 ? "drop-shadow(0 0 8px var(--brand))" : undefined }}
+        style={{ transition: "stroke-dashoffset 600ms cubic-bezier(.65,0,.35,1)" }}
       />
       <text x="60" y="58" textAnchor="middle" className="fill-foreground text-[26px] font-semibold">
         {done}/{total}
@@ -157,7 +157,7 @@ export function TodayView() {
                           aria-pressed={done}
                           aria-label={`${done ? "Desmarcar" : "Marcar"} ${habit.title}`}
                           className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-all ${focusRing} ${
-                            done ? "border-brand bg-brand text-black shadow-[0_0_18px_-4px_var(--brand)]" : "border-border hover:border-brand/60"
+                            done ? "border-brand bg-brand text-primary-foreground" : "border-input hover:border-brand/60"
                           }`}
                         >
                           {done ? <Check className="size-5" strokeWidth={3} /> : <span className="text-lg">{habit.icon}</span>}

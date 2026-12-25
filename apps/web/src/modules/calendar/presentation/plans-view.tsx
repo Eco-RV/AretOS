@@ -29,7 +29,7 @@ export function PlansView() {
   );
 
   return (
-    <div className="mx-auto max-w-[680px]">
+    <div>
       <PageHeader title="Planes" subtitle="Del “deberíamos vernos” a una fecha." action={propose} />
       {error ? <p role="alert" className="mb-4 text-destructive">{error}</p> : null}
       {plans === null ? (
@@ -43,7 +43,7 @@ export function PlansView() {
         <ul className="flex flex-col gap-4">
           {plans.map((e) => (
             <li key={e.id}>
-              <PlanCard event={e} me={userId} groups={groups ?? []} timeZone={tz} onChanged={reload} />
+              <PlanCard event={e} me={userId} groups={groups ?? []} timeZone={tz} onChanged={reload} max={5} />
             </li>
           ))}
         </ul>

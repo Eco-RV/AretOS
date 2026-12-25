@@ -30,9 +30,11 @@ Detalle de la base en [supabase.md](supabase.md).
 
 ## Dirección visual
 
-- Base tomada de X: negro y blanco, minimalista, mucho espacio y tipografía limpia.
-- Un único color de acento elegido por el usuario, que aparece como estelas y brillos que dan vida a la página.
-- Acento inicial: turquesa `#2DD4BF`. El acento vive en una sola variable CSS (`--brand`; `--accent` lo usa shadcn para los hovers) para ofrecer otros colores después.
+- Familia de Finance OS y Habit OS: los mismos grises en claro y oscuro, Oswald en títulos, cifras y botones, Geist en el texto.
+- El color es de la gente: cada persona elige el suyo y aparece en su avatar y en su barra. La interfaz no lleva color propio (`--brand` es el tono de los botones).
+- Un plan se dibuja como una llegada: la barra de cada persona que va alcanza la fecha; quien falta por responder queda a medio camino.
+- Ícono "Ronda": seis puntos alrededor de uno, sobre la cuadrícula de 32 que comparte la familia (`shared/presentation/logo.tsx`).
+- `/labs` conserva el tema oscuro y el turquesa de la hackathon.
 
 ## Alcance ajustado
 

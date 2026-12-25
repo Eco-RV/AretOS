@@ -155,9 +155,9 @@ export function CalendarView() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className={`${card} p-3 sm:p-5`} aria-label="Mes">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold capitalize">{monthLabel}</h2>
+            <h2 className="text-lg font-semibold first-letter:uppercase">{monthLabel}</h2>
             <div className="flex gap-1">
-              <button aria-label="Mes anterior" onClick={() => setMonth(addMonths(month, -1))} className={`${ghostButton} size-9 justify-center px-0`}>
+              <button aria-label="Mes anterior" onClick={() => setMonth(addMonths(month, -1))} className={`${ghostButton} w-11 px-0!`}>
                 <ChevronLeft className="size-4" />
               </button>
               <button
@@ -169,7 +169,7 @@ export function CalendarView() {
               >
                 Hoy
               </button>
-              <button aria-label="Mes siguiente" onClick={() => setMonth(addMonths(month, 1))} className={`${ghostButton} size-9 justify-center px-0`}>
+              <button aria-label="Mes siguiente" onClick={() => setMonth(addMonths(month, 1))} className={`${ghostButton} w-11 px-0!`}>
                 <ChevronRight className="size-4" />
               </button>
             </div>
@@ -197,7 +197,7 @@ export function CalendarView() {
                   } ${inMonth ? "" : "opacity-40"}`}
                 >
                   <span
-                    className={`flex size-7 items-center justify-center rounded-full text-[13px] ${d === today ? "bg-brand font-semibold text-black" : ""}`}
+                    className={`flex size-7 items-center justify-center rounded-full text-[13px] ${d === today ? "bg-brand font-semibold text-primary-foreground" : ""}`}
                   >
                     {Number(d.slice(8))}
                   </span>
@@ -229,7 +229,7 @@ export function CalendarView() {
 
         <aside className={`${card} overflow-hidden lg:sticky lg:top-24`} aria-label="Día seleccionado">
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 className="font-semibold capitalize">{selectedLabel}</h2>
+            <h2 className="font-semibold first-letter:uppercase">{selectedLabel}</h2>
             <button aria-label="Nuevo evento este día" onClick={() => setOpen(true)} className={`rounded-full p-2 hover:bg-accent ${focusRing}`}>
               <Plus className="size-4" />
             </button>

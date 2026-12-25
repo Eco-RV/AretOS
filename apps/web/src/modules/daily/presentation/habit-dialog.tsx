@@ -71,7 +71,7 @@ export function HabitDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-border bg-background sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-background p-5 sm:max-w-lg sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl">{habit ? "Editar hábito" : "Nuevo hábito"}</DialogTitle>
           <DialogDescription>Rutinas, medicamentos y cuidados que revisás cada mañana.</DialogDescription>

@@ -68,7 +68,7 @@ export function ProfileView() {
   const links = Object.entries(profile.links).filter(([, v]) => v);
 
   return (
-    <div className="mx-auto max-w-[920px]" style={{ ["--brand" as string]: profile.accent }}>
+    <div className="mx-auto max-w-[920px]">
       <section className={`${card} overflow-hidden`}>
         <div className="h-36 sm:h-48" style={bannerStyle(profile.banner, profile.accent)} />
         <div className="px-5 pb-6 sm:px-8">
@@ -88,7 +88,7 @@ export function ProfileView() {
             <ul className="mt-4 flex flex-wrap gap-3">
               {links.map(([k, v]) => (
                 <li key={k}>
-                  <a href={v.startsWith("http") ? v : `https://${v}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[14px] text-brand hover:underline">
+                  <a href={v.startsWith("http") ? v : `https://${v}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[14px] font-medium hover:underline">
                     <Link2 className="size-3.5" /> {linkLabels[k] ?? k}
                   </a>
                 </li>
