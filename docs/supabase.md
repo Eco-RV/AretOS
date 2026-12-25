@@ -15,7 +15,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
 4. **Correo (bloquea las invitaciones):**
    - El SMTP por defecto de Supabase solo entrega a correos del equipo del proyecto y con un límite muy bajo por hora. Para que lleguen los códigos a familia y amigos hace falta **SMTP propio** (Authentication → Emails → SMTP Settings; p. ej. Resend, plan gratis) y subir el límite en Rate Limits.
-   - **Email templates:** agregar `{{ .Token }}` en **Magic link** y en **Confirm signup** (una cuenta nueva puede recibir la segunda), para que el correo traiga el código de 6 dígitos que pide `/entrar`.
+   - **Email templates:** pegar `supabase/templates/codigo.html` (lleva `{{ .Token }}`) en **Magic link** y en **Confirm signup** (una cuenta nueva puede recibir la segunda), para que el correo traiga el código de 6 dígitos que pide `/entrar`.
 5. En `apps/web/.env.local`:
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
