@@ -428,6 +428,72 @@ describe.each([
     expect(await rows("insert into public.groups (name) values ('Amigos') returning owner")).toEqual([{ owner: CARO }]);
   });
 
+  describe("ajustes de un grupo", () => {
+    const code = async () => (await rows<{ invite_code: string }>("select invite_code from public.groups"))[0].invite_code;
+    const members = async () => (await rows<{ user_id: string }>("select user_id from public.group_members order by user_id")).map((r) => r.user_id);
+    const kick = (user: string) => rows("delete from public.group_members where user_id = $1 returning user_id", [user]);
+    const rotate = () => db.exec("select public.rotate_group_code((select id from public.groups))");
+
+    it("solo el dueño lo edita, y nadie toca dueño ni código a mano", async () => {
+      const edit = "update public.groups set name = 'Casa', kind = 'family', color = '#60A5FA' returning name";
+      await as(BETO);
+      expect(await rows(edit)).toEqual([]);
+      await as(ANA);
+      expect(await rows(edit)).toEqual([{ name: "Casa" }]);
+      const denied = /permission denied/;
+      await rejects(() => db.exec("update public.groups set invite_code = 'FACIL1'"), denied);
+      await rejects(() => db.query("update public.groups set owner = $1", [BETO]), denied);
+      await rejects(() => db.exec("insert into public.groups (name, invite_code) values ('x', 'FACIL1')"), denied);
+    });
+
+    it("cambiar el código invalida el anterior, y solo lo hace el dueño", async () => {
+      await as(BETO);
+      await rejects(rotate, /Solo el dueño/);
+      await as(ANA);
+      await rotate();
+      const fresh = await code();
+      expect(fresh).toMatch(/^[0-9A-F]{10}$/);
+      expect(await members()).toEqual([ANA, BETO]);
+      await as(CARO);
+      await rejects(() => db.exec("select public.join_group('FAMILIA')"), /Código de grupo inválido/);
+      await db.query("select public.join_group($1)", [fresh]);
+      expect(await members()).toEqual([ANA, BETO, CARO]);
+    });
+
+    it("a quien sacan no le sirve el código que conocía ni cuenta en los planes del grupo", async () => {
+      await as(ANA);
+      for (const [title, when] of [["Cena", "1 day"], ["Asado", "-1 day"]]) {
+        await db.query("insert into public.events (title, starts_at, visibility, group_id) values ($1, now() + $2::interval, 'group', (select id from public.groups))", [title, when]);
+      }
+      await as(BETO);
+      await db.query("insert into public.event_rsvps (event_id, user_id, status) select id, $1, 'going' from public.events", [BETO]);
+      await as(ANA);
+      expect(await kick(BETO)).toHaveLength(1);
+      expect(await rows("select e.title from public.event_rsvps r join public.events e on e.id = r.event_id")).toEqual([{ title: "Asado" }]);
+      await as(BETO);
+      expect(await rows("select id from public.events")).toEqual([]);
+      await rejects(() => db.exec("select public.join_group('FAMILIA')"), /Código de grupo inválido/);
+    });
+
+    it("quien sale por su cuenta no cambia el código; un miembro no saca a otro ni al dueño", async () => {
+      await as(CARO);
+      await db.exec("select public.join_group('FAMILIA')");
+      expect(await kick(BETO)).toEqual([]);
+      expect(await kick(ANA)).toEqual([]);
+      expect(await kick(CARO)).toHaveLength(1);
+      await as(ANA);
+      expect(await code()).toBe("FAMILIA");
+      expect(await kick(ANA)).toEqual([]);
+    });
+
+    it("el dueño lo borra con gente adentro", async () => {
+      await as(ANA);
+      await db.exec("delete from public.groups");
+      await db.exec("reset role");
+      expect(await members()).toEqual([]);
+    });
+  });
+
   it("cada quien edita solo su perfil", async () => {
     await as(BETO);
     expect(await rows("update public.profiles set bio = 'hola' returning id")).toEqual([{ id: BETO }]);

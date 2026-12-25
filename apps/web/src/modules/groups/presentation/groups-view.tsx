@@ -3,26 +3,43 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Copy, LogOut, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, LogOut, Plus, Settings2 } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { accentPresets } from "@/modules/profile/domain/profile";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
 import { Avatar } from "@/shared/presentation/avatar";
-import { card, chip, field, focusRing, ghostButton, PageHeader, pillButton } from "@/shared/presentation/app-shell";
+import { card, field, focusRing, ghostButton, PageHeader, pillButton } from "@/shared/presentation/app-shell";
 import { createGroup, joinGroup } from "../application/groups";
-import { groupKinds, inviteLink, type Group, type GroupKind, type Member } from "../domain/group";
+import { groupKinds, inviteLink, type Group, type GroupDraft, type Member } from "../domain/group";
 import { supabaseGroupRepository as repo } from "../infrastructure/supabase-group-repository";
+import { GroupFields } from "./group-fields";
+import { GroupSettings } from "./group-settings";
 
-function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChanged: () => void }) {
+const emptyDraft: GroupDraft = { name: "", kind: "friends", color: accentPresets[0] };
+
+function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChanged: () => Promise<void> }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [copied, setCopied] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const profiles = useProfiles(members.map((m) => m.userId));
   const kind = groupKinds.find((k) => k.value === group.kind);
   const isOwner = group.owner === me;
 
+  const loadMembers = useCallback(() => repo.members(group.id).then(setMembers), [group.id]);
   useEffect(() => {
-    repo.members(group.id).then(setMembers);
-  }, [group.id]);
+    loadMembers().catch((e) => setError((e as Error).message));
+  }, [loadMembers]);
+
+  async function leave() {
+    if (!confirm(`¿Salir de “${group.name}”?`)) return;
+    try {
+      await repo.removeMember(group.id, me);
+      await onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function copy() {
     await navigator.clipboard.writeText(inviteLink(location.origin, group.inviteCode));
@@ -43,31 +60,13 @@ function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChang
               {kind?.label} · {members.length} {members.length === 1 ? "miembro" : "miembros"}
             </p>
           </div>
-          {isOwner ? (
-            <button
-              aria-label={`Borrar ${group.name}`}
-              className={`rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-destructive ${focusRing}`}
-              onClick={async () => {
-                if (!confirm(`¿Borrar el grupo “${group.name}”? Sus eventos de grupo también se borran.`)) return;
-                await repo.remove(group.id);
-                onChanged();
-              }}
-            >
-              <Trash2 className="size-4" />
-            </button>
-          ) : (
-            <button
-              aria-label={`Salir de ${group.name}`}
-              className={`rounded-full p-2 text-muted-foreground hover:bg-accent ${focusRing}`}
-              onClick={async () => {
-                if (!confirm(`¿Salir de “${group.name}”?`)) return;
-                await repo.leave(group.id, me);
-                onChanged();
-              }}
-            >
-              <LogOut className="size-4" />
-            </button>
-          )}
+          <button
+            aria-label={isOwner ? `Ajustes de ${group.name}` : `Salir de ${group.name}`}
+            className={`rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground ${focusRing}`}
+            onClick={isOwner ? () => setSettings(true) : leave}
+          >
+            {isOwner ? <Settings2 className="size-4" /> : <LogOut className="size-4" />}
+          </button>
         </div>
 
         <ul className="mt-4 flex flex-wrap gap-2">
@@ -92,7 +91,20 @@ function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChang
             {copied ? <Check className="size-4 text-brand" /> : <Copy className="size-4" />} {copied ? "Copiado" : "Copiar enlace"}
           </button>
         </div>
+        {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
       </div>
+      {settings ? (
+        <GroupSettings
+          group={group}
+          me={me}
+          members={members}
+          profiles={profiles}
+          onClose={() => setSettings(false)}
+          onChanged={async () => {
+            await Promise.all([loadMembers(), onChanged()]);
+          }}
+        />
+      ) : null}
     </article>
   );
 }
@@ -102,9 +114,7 @@ export function GroupsView() {
   const router = useRouter();
   const params = useSearchParams();
   const [groups, setGroups] = useState<Group[] | null>(null);
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<GroupKind>("friends");
-  const [color, setColor] = useState(accentPresets[0]);
+  const [draft, setDraft] = useState(emptyDraft);
   const [code, setCode] = useState(params.get("unirme") ?? "");
   const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
@@ -115,9 +125,9 @@ export function GroupsView() {
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    const r = await createGroup(repo, { name, kind, color });
+    const r = await createGroup(repo, draft);
     if (!r.ok) return setMsg({ tone: "error", text: r.error });
-    setName("");
+    setDraft(emptyDraft);
     setMsg({ tone: "ok", text: `Grupo “${r.value.name}” creado. Compartí el enlace para invitar.` });
     reload();
   }
@@ -164,28 +174,7 @@ export function GroupsView() {
 
           <form onSubmit={create} className={`${card} flex flex-col gap-3 p-5`}>
             <h2 className="font-semibold">Nuevo grupo</h2>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Familia Reid" className={field} maxLength={60} />
-            <div className="flex flex-wrap gap-2">
-              {groupKinds.map((k) => (
-                <button key={k.value} type="button" aria-pressed={kind === k.value} onClick={() => setKind(k.value)} className={chip}>
-                  {k.icon} {k.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
-              {accentPresets.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={color === c}
-                  aria-label={c}
-                  onClick={() => setColor(c)}
-                  className={`size-7 rounded-full ring-offset-2 ring-offset-card aria-checked:ring-2 aria-checked:ring-foreground ${focusRing}`}
-                  style={{ background: c }}
-                />
-              ))}
-            </div>
+            <GroupFields value={draft} onChange={setDraft} />
             <button className={`${pillButton} justify-center`}>
               <Plus className="size-[18px]" /> Crear grupo
             </button>

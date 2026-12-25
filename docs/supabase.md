@@ -9,7 +9,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```bash
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
-   npx supabase db push        # aplica las 6 migraciones
+   npx supabase db push        # aplica las 7 migraciones
    ```
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
@@ -30,7 +30,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 |---|---|---|
 | `profiles` | Perfil, acento, portada, enlaces, ganchos de talento | Toda la red (es cerrada) |
 | `invites` | Códigos de invitación | Quien los creó |
-| `groups`, `group_members` | Familia, amigos | Miembros del grupo |
+| `groups`, `group_members` | Familia, amigos | Miembros del grupo; lo edita su dueño, y al sacar a alguien el código cambia |
 | `habits`, `checkins` | Rutinas, medicamentos, cuidados y su check diario | Según `visibility`; **medicamentos siempre privados** (constraint) |
 | `events`, `event_rsvps` | Calendario compartido | `private`, `group`, `circle` o `members` |
 | `goals`, `goal_steps` | Metas con pasos | Según `visibility` |

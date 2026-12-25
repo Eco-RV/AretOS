@@ -8,7 +8,10 @@ export type GroupRepository = {
   update(id: string, d: GroupDraft): Promise<void>;
   remove(id: string): Promise<void>;
   join(code: string): Promise<string>;
-  leave(groupId: string, userId: string): Promise<void>;
+  /** Salir, o sacar a alguien si sos el dueño. */
+  removeMember(groupId: string, userId: string): Promise<void>;
+  /** Devuelve el código nuevo; el anterior deja de servir. */
+  rotateCode(groupId: string): Promise<string>;
 };
 
 export async function createGroup(repo: GroupRepository, d: GroupDraft): Promise<Result<Group>> {
@@ -16,6 +19,17 @@ export async function createGroup(repo: GroupRepository, d: GroupDraft): Promise
   if (!v.ok) return v;
   try {
     return ok(await repo.create(v.value));
+  } catch (e) {
+    return fail((e as Error).message);
+  }
+}
+
+export async function editGroup(repo: GroupRepository, id: string, d: GroupDraft): Promise<Result<GroupDraft>> {
+  const v = validateGroup(d);
+  if (!v.ok) return v;
+  try {
+    await repo.update(id, v.value);
+    return v;
   } catch (e) {
     return fail((e as Error).message);
   }

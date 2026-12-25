@@ -39,7 +39,11 @@ export const supabaseGroupRepository: GroupRepository = {
     return unwrap(await supabase().rpc("join_group", { p_code: code })) as string;
   },
 
-  async leave(groupId, userId) {
+  async removeMember(groupId, userId) {
     unwrap(await supabase().from("group_members").delete().eq("group_id", groupId).eq("user_id", userId));
+  },
+
+  async rotateCode(groupId) {
+    return unwrap(await supabase().rpc("rotate_group_code", { p_group: groupId })) as string;
   },
 };

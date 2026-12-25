@@ -29,6 +29,11 @@ export function validateGroup(d: GroupDraft): Result<GroupDraft> {
   return ok({ ...d, name });
 }
 
+/** El dueño saca a cualquiera menos a sí mismo. La base aplica la misma regla. */
+export function canRemoveMember(group: Pick<Group, "owner">, member: Pick<Member, "userId">, me: string): boolean {
+  return group.owner === me && member.userId !== me;
+}
+
 export function inviteLink(origin: string, code: string): string {
   return `${origin}/grupos?unirme=${encodeURIComponent(code)}`;
 }
