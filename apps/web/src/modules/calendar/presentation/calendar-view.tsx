@@ -2,164 +2,38 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, MapPin, Plus, Trash2 } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/modules/auth/presentation/session";
 import type { Group } from "@/modules/groups/domain/group";
 import { supabaseGroupRepository } from "@/modules/groups/infrastructure/supabase-group-repository";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
 import { addDays, addMonths, monthGrid, startOfMonth, toLocalDate, type LocalDate } from "@/shared/domain/local-date";
 import { Avatar } from "@/shared/presentation/avatar";
-import { card, chip, field, focusRing, ghostButton, PageHeader, pillButton } from "@/shared/presentation/app-shell";
-import { saveEvent } from "../application/calendar";
+import { card, chip, focusRing, ghostButton, PageHeader, pillButton } from "@/shared/presentation/app-shell";
 import {
   eventsOn,
   eventVisibilityLabels,
   formatTime,
+  rsvpChoices,
   rsvpLabels,
   zonedInstant,
   type CalendarEvent,
-  type EventVisibility,
   type RsvpStatus,
 } from "../domain/event";
 import { supabaseEventRepository as repo } from "../infrastructure/supabase-event-repository";
+import { answerOf, goingTo } from "../domain/plan";
+import { EventDialog } from "./event-dialog";
 
 const weekdays = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-
-function EventDialog({
-  open,
-  date,
-  groups,
-  timeZone,
-  onClose,
-  onSaved,
-}: {
-  open: boolean;
-  date: LocalDate;
-  groups: Group[];
-  timeZone: string;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [day, setDay] = useState<string>(date);
-  const [start, setStart] = useState("19:00");
-  const [end, setEnd] = useState("");
-  const [allDay, setAllDay] = useState(false);
-  const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
-  const [visibility, setVisibility] = useState<EventVisibility>(groups.length ? "group" : "private");
-  const [groupId, setGroupId] = useState<string>(groups[0]?.id ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [lastDate, setLastDate] = useState(date);
-  if (open && lastDate !== date) {
-    setLastDate(date);
-    setDay(date);
-  }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const d = day as LocalDate;
-    const r = await saveEvent(
-      repo,
-      {
-        title,
-        description,
-        location,
-        allDay,
-        startsAt: zonedInstant(d, allDay ? "00:00" : start, timeZone),
-        endsAt: allDay ? null : end ? zonedInstant(d, end, timeZone) : null,
-        visibility,
-        groupId: groupId || null,
-      },
-      null,
-    );
-    if (!r.ok) return setError(r.error);
-    setTitle("");
-    setLocation("");
-    setDescription("");
-    setError(null);
-    onSaved();
-    onClose();
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-border bg-background sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="text-xl">Nuevo evento</DialogTitle>
-          <DialogDescription>Compartilo con tu familia o tus amigos, o dejalo solo para vos.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej. Cena de Navidad" className={field} aria-label="Título" maxLength={100} />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-3">
-              Día
-              <input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className={field} />
-            </label>
-            {!allDay ? (
-              <>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                  Empieza
-                  <input type="time" required value={start} onChange={(e) => setStart(e.target.value)} className={field} />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                  Termina
-                  <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
-                </label>
-              </>
-            ) : null}
-            <label className="flex items-center gap-2 self-end pb-3 text-[14px]">
-              <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-[var(--brand)]" />
-              Todo el día
-            </label>
-          </div>
-          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Lugar (opcional)" className={field} aria-label="Lugar" maxLength={120} />
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Detalles (opcional)"
-            className={`${field} h-20 py-2`}
-            aria-label="Detalles"
-            maxLength={1000}
-          />
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">Quién lo ve</legend>
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(eventVisibilityLabels) as EventVisibility[])
-                .filter((v) => v !== "group" || groups.length > 0)
-                .map((v) => (
-                  <button key={v} type="button" aria-pressed={visibility === v} onClick={() => setVisibility(v)} className={chip}>
-                    {eventVisibilityLabels[v]}
-                  </button>
-                ))}
-            </div>
-          </fieldset>
-          {visibility === "group" ? (
-            <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className={field} aria-label="Grupo">
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-          <button className={`${pillButton} justify-center`}>Guardar evento</button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 function EventItem({ event, me, groups, timeZone, onChanged }: { event: CalendarEvent; me: string; groups: Group[]; timeZone: string; onChanged: () => void }) {
   const profiles = useProfiles([event.owner, ...event.rsvps.map((r) => r.userId)]);
   const owner = profiles.get(event.owner);
   const group = groups.find((g) => g.id === event.groupId);
-  const mine = event.rsvps.find((r) => r.userId === me)?.status ?? null;
-  const going = event.rsvps.filter((r) => r.status === "going");
+  const mine = answerOf(event, me);
+  const going = goingTo(event);
 
   async function answer(s: RsvpStatus) {
-    await repo.rsvp(event.id, mine === s ? null : s);
+    await repo.rsvp(event.id, s);
     onChanged();
   }
 
@@ -183,11 +57,11 @@ function EventItem({ event, me, groups, timeZone, onChanged }: { event: Calendar
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Avatar profile={owner} size="sm" />
             <span className="text-[13px] text-muted-foreground">{event.owner === me ? "Tu evento" : `De ${owner?.displayName || owner?.handle || "…"}`}</span>
-            {going.length ? <span className="text-[13px] text-muted-foreground">· {going.length} van</span> : null}
+            {event.visibility !== "private" && going.length ? <span className="text-[13px] text-muted-foreground">· {going.length === 1 ? "va 1" : `van ${going.length}`}</span> : null}
           </div>
           {event.visibility !== "private" ? (
             <div className="mt-3 flex flex-wrap gap-2">
-              {(Object.keys(rsvpLabels) as RsvpStatus[]).map((s) => (
+              {rsvpChoices.map((s) => (
                 <button key={s} aria-pressed={mine === s} onClick={() => answer(s)} className={`${chip} py-1 text-[13px]`}>
                   {rsvpLabels[s]}
                 </button>
@@ -220,7 +94,7 @@ export function CalendarView() {
   const [month, setMonth] = useState<LocalDate>(startOfMonth(today));
   const [selected, setSelected] = useState<LocalDate>(today);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [groups, setGroups] = useState<Group[] | null>(null);
   const [filter, setFilter] = useState<string | "all" | "mine">("all");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -243,7 +117,7 @@ export function CalendarView() {
     reload();
   }, [reload]);
   useEffect(() => {
-    supabaseGroupRepository.mine().then(setGroups);
+    supabaseGroupRepository.mine().then(setGroups, () => setGroups([]));
   }, []);
 
   const visible = events.filter((e) => (filter === "all" ? true : filter === "mine" ? e.owner === userId : e.groupId === filter));
@@ -270,7 +144,7 @@ export function CalendarView() {
         <button aria-pressed={filter === "mine"} onClick={() => setFilter("mine")} className={chip}>
           Míos
         </button>
-        {groups.map((g) => (
+        {(groups ?? []).map((g) => (
           <button key={g.id} aria-pressed={filter === g.id} onClick={() => setFilter(g.id)} className={chip}>
             <span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: g.color }} />
             {g.name}
@@ -332,7 +206,7 @@ export function CalendarView() {
                       <span
                         key={e.id}
                         className="truncate rounded px-1 text-[11px]"
-                        style={{ background: `color-mix(in oklab, ${groups.find((g) => g.id === e.groupId)?.color ?? "var(--brand)"} 25%, transparent)` }}
+                        style={{ background: `color-mix(in oklab, ${groups?.find((g) => g.id === e.groupId)?.color ?? "var(--brand)"} 25%, transparent)` }}
                       >
                         {e.title}
                       </span>
@@ -342,7 +216,7 @@ export function CalendarView() {
                   {evs.length ? (
                     <span className="flex gap-0.5 sm:hidden">
                       {evs.slice(0, 3).map((e) => (
-                        <span key={e.id} className="size-1.5 rounded-full" style={{ background: groups.find((g) => g.id === e.groupId)?.color ?? "var(--brand)" }} />
+                        <span key={e.id} className="size-1.5 rounded-full" style={{ background: groups?.find((g) => g.id === e.groupId)?.color ?? "var(--brand)" }} />
                       ))}
                     </span>
                   ) : null}
@@ -365,14 +239,14 @@ export function CalendarView() {
           ) : (
             <ul>
               {dayEvents.map((e) => (
-                <EventItem key={e.id} event={e} me={userId} groups={groups} timeZone={tz} onChanged={reload} />
+                <EventItem key={e.id} event={e} me={userId} groups={groups ?? []} timeZone={tz} onChanged={reload} />
               ))}
             </ul>
           )}
         </aside>
       </div>
 
-      <EventDialog open={open} date={selected} groups={groups} timeZone={tz} onClose={() => setOpen(false)} onSaved={reload} />
+      {open && groups ? <EventDialog date={selected} groups={groups} timeZone={tz} onClose={() => setOpen(false)} onSaved={reload} /> : null}
     </>
   );
 }

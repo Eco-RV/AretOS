@@ -12,7 +12,10 @@ export const eventVisibilityLabels: Record<EventVisibility, string> = {
 
 export type RsvpStatus = "going" | "maybe" | "no";
 
-export const rsvpLabels: Record<RsvpStatus, string> = { going: "Voy", maybe: "Tal vez", no: "No puedo" };
+export const rsvpLabels: Record<RsvpStatus, string> = { going: "Voy", maybe: "Tal vez", no: "No voy" };
+
+/** Lo que se ofrece al responder. "Tal vez" sigue siendo válido en los datos, pero no ayuda a cerrar un plan. */
+export const rsvpChoices: RsvpStatus[] = ["going", "no"];
 
 export type CalendarEvent = {
   id: string;
@@ -53,6 +56,11 @@ export function eventsOn(events: CalendarEvent[], date: LocalDate, timeZone: str
 
 export function formatTime(d: Date, timeZone: string): string {
   return d.toLocaleTimeString("es-CR", { hour: "numeric", minute: "2-digit", timeZone });
+}
+
+/** Hora local "HH:mm", como la pide un <input type="time">. */
+export function toTimeInput(d: Date, timeZone: string): string {
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone });
 }
 
 /** Instante a partir de fecha y hora locales en la zona del usuario. */

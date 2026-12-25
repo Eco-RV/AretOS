@@ -1,7 +1,7 @@
 "use client";
 
-import { TodayView } from "@/modules/daily/presentation/today-view";
+import { HomeView } from "@/modules/home/presentation/home-view";
 
-export default function Hoy() {
-  return <TodayView />;
+export default function Inicio() {
+  return <HomeView />;
 }

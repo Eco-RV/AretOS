@@ -14,6 +14,8 @@ export type ActivityItem = {
   payload: Record<string, unknown>;
   visibility: "circle" | "members";
   createdAt: string;
+  /** url es null si la foto no se pudo cargar. */
+  photo: { path: string; url: string | null } | null;
   reactions: Reaction[];
 };
 
@@ -44,9 +46,14 @@ export function summarizeReactions(reactions: Reaction[], me: string) {
     .filter((r) => r.count > 0);
 }
 
-export function validatePost(body: string): Result<string> {
+/** Ruta en el almacenamiento. Lleva autor y publicación porque la base los exige iguales a los de la fila. */
+export function photoPath(actor: string, postId: string): string {
+  return `${actor}/${postId}/foto.jpg`;
+}
+
+export function validatePost(body: string, hasPhoto = false): Result<string> {
   const text = body.trim();
-  if (!text) return fail("Escribí algo");
+  if (!text && !hasPhoto) return fail("Escribí algo");
   if (text.length > 500) return fail("Máximo 500 caracteres");
   return ok(text);
 }

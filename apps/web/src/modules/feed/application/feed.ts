@@ -1,23 +1,45 @@
 import { fail, ok, type Result } from "@/shared/domain/visibility";
-import { validatePost, type ActivityItem, type ReactionEmoji } from "../domain/activity";
+import { photoPath, validatePost, type ActivityItem, type ReactionEmoji } from "../domain/activity";
 
 export type FeedRepository = {
   latest(limit: number, before?: string): Promise<ActivityItem[]>;
-  post(body: string, visibility: "circle" | "members"): Promise<void>;
+  post(p: { id: string; body: string; visibility: "circle" | "members"; photoPath: string | null }): Promise<void>;
   remove(id: string): Promise<void>;
   react(activityId: string, emoji: ReactionEmoji): Promise<void>;
   unreact(activityId: string, emoji: ReactionEmoji, userId: string): Promise<void>;
 };
 
-export async function publishPost(repo: FeedRepository, body: string, visibility: "circle" | "members"): Promise<Result<void>> {
-  const v = validatePost(body);
+export type PhotoStorage = {
+  upload(path: string, photo: Blob): Promise<void>;
+  remove(path: string): Promise<void>;
+};
+
+type Deps = { repo: FeedRepository; photos: PhotoStorage };
+
+export type PostDraft = { id: string; actor: string; body: string; visibility: "circle" | "members"; photo: Blob | null };
+
+export async function publishPost({ repo, photos }: Deps, d: PostDraft): Promise<Result<void>> {
+  const v = validatePost(d.body, d.photo !== null);
   if (!v.ok) return v;
+  const path = d.photo ? photoPath(d.actor, d.id) : null;
   try {
-    await repo.post(v.value, visibility);
-    return ok(undefined);
+    if (d.photo && path) await photos.upload(path, d.photo);
   } catch (e) {
     return fail((e as Error).message);
   }
+  try {
+    await repo.post({ id: d.id, body: v.value, visibility: d.visibility, photoPath: path });
+    return ok(undefined);
+  } catch (e) {
+    if (path) await photos.remove(path).catch(() => {});
+    return fail((e as Error).message);
+  }
+}
+
+export async function removePost({ repo, photos }: Deps, item: ActivityItem): Promise<void> {
+  await repo.remove(item.id);
+  // Sin la publicación, la foto ya no la ve nadie más; si falla el borrado, solo ocupa espacio.
+  if (item.photo) await photos.remove(item.photo.path).catch(() => {});
 }
 
 /** Alterna una reacción y devuelve el item actualizado de forma optimista. */

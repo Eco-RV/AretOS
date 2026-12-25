@@ -15,7 +15,7 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Aret OS",
-  description: "Tus commits y tus entrenos de la semana, con retos que pagan en Stellar.",
+  description: "Planes con tu gente. Red privada, solo por invitación.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

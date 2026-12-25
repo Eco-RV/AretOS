@@ -27,6 +27,7 @@ const STUBS = `
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
   alter table storage.objects enable row level security;
+  grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
   create function storage.foldername(name text) returns text[] language sql immutable as
     $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `;
@@ -282,6 +283,74 @@ describe.each([
       await rejects(() => db.query("insert into public.activity (kind, body) values ($1, 'x')", [kind]), RLS);
     }
     await rejects(() => db.query("insert into public.activity (actor, kind) values ($1, 'post')", [ANA]), RLS);
+  });
+
+  describe("fotos del feed", () => {
+    const POST = "10000000-0000-0000-0000-000000000001";
+    const path = `${ANA}/${POST}/foto.jpg`;
+    const upload = (name: string, bucket = "post-photos") => db.query("insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+    const publish = (postId: string, photo: string, visibility = "circle", kind = "post") =>
+      db.query("insert into public.activity (id, kind, visibility, photo_path) values ($1, $2, $3, $4)", [postId, kind, visibility, photo]);
+    const seen = async () => (await rows<{ name: string }>("select name from storage.objects where bucket_id = 'post-photos'")).map((r) => r.name);
+
+    it("el bucket es privado", async () => {
+      expect(await rows("select public from storage.buckets where id = 'post-photos'")).toEqual([{ public: false }]);
+    });
+
+    it("una foto de mis grupos la ve el grupo, no el resto ni quien no entró", async () => {
+      await as(ANA);
+      await upload(path);
+      await publish(POST, path);
+      await as(BETO);
+      expect(await seen()).toEqual([path]);
+      await as(CARO);
+      expect(await seen()).toEqual([]);
+      await as(null);
+      expect(await seen()).toEqual([]);
+    });
+
+    it("una foto para toda la red la ve cualquier miembro", async () => {
+      await as(ANA);
+      await upload(path);
+      await publish(POST, path, "members");
+      await as(CARO);
+      expect(await seen()).toEqual([path]);
+    });
+
+    it("sin publicar o con la publicación borrada, solo la ve su dueño", async () => {
+      await as(ANA);
+      await upload(path);
+      await as(BETO);
+      expect(await seen()).toEqual([]);
+      await as(ANA);
+      await publish(POST, path);
+      await db.query("delete from public.activity where id = $1", [POST]);
+      expect(await seen()).toEqual([path]);
+      await as(BETO);
+      expect(await seen()).toEqual([]);
+    });
+
+    it("no se puede publicar la foto de otra persona para llegar a verla", async () => {
+      await as(ANA);
+      await upload(path);
+      await as(BETO);
+      const c = /photo_belongs_to_post/;
+      await rejects(() => publish("20000000-0000-0000-0000-000000000002", path), c);
+      await rejects(() => publish("20000000-0000-0000-0000-000000000002", `${BETO}/${POST}/foto.jpg`), c);
+      await rejects(() => publish("20000000-0000-0000-0000-000000000002", `${BETO}/20000000-0000-0000-0000-000000000002/x.jpg`, "circle", "streak"), c);
+    });
+
+    it("cada quien sube y borra solo en su carpeta", async () => {
+      await as(ANA);
+      await upload(path);
+      await publish(POST, path);
+      await as(BETO);
+      await rejects(() => upload(`${ANA}/${POST}/otra.jpg`), RLS);
+      await rejects(() => upload("suelta.jpg"), RLS);
+      expect(await rows("delete from storage.objects returning id")).toEqual([]);
+      await as(ANA);
+      expect(await rows("delete from storage.objects returning name")).toEqual([{ name: path }]);
+    });
   });
 
   it("a un grupo se entra solo con código", async () => {

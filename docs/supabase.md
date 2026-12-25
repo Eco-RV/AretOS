@@ -9,7 +9,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```bash
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
-   npx supabase db push        # aplica las 4 migraciones
+   npx supabase db push        # aplica las 5 migraciones
    ```
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
@@ -35,7 +35,8 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 | `events`, `event_rsvps` | Calendario compartido | `private`, `group`, `circle` o `members` |
 | `goals`, `goal_steps` | Metas con pasos | Según `visibility` |
 | `favorite_games`, `linked_accounts` | Juegos y cuentas (Steam, osu!, Minecraft…) | Toda la red; `verified` solo lo pone el servidor |
-| `activity`, `reactions` | Feed | `circle` o `members` |
+| `activity`, `reactions` | Feed; una publicación puede llevar una foto (`photo_path`) | `circle` o `members` |
+| Bucket `post-photos` | Fotos del feed, privado | Quien puede ver la publicación |
 
 Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo), `members` (toda la red). La RLS la hace cumplir con helpers `security definer` (`is_group_member`, `shares_group_with`, `can_see`) para no recursar sobre `group_members`.
 
@@ -43,12 +44,16 @@ Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo)
 
 `profiles` es legible por toda la red, incluidos `headline`, `skills` y `open_to_work`. Si la búsqueda de talento llega a abrirse a reclutadores externos, esos campos deben pasar a una tabla aparte con su propia política.
 
+Las fotos del feed se reducen y se vuelven a codificar en el navegador antes de subirlas, así que no llevan la ubicación del teléfono. Se muestran con enlaces firmados de una hora: quien tenga uno puede abrir la foto hasta que venza.
+
+El enlace de un plan (`/planes/<id>`) no lleva título, fecha ni lugar. Sin sesión manda a `/entrar`; sin acceso dice lo mismo que si el plan no existiera.
+
 ## Permisos
 
 Los proyectos nuevos de Supabase no exponen solas las tablas de `public` ([cambio de 2026](https://supabase.com/changelog/45329)). La migración 4 da los permisos tabla por tabla a `authenticated` y ninguno a `anon`. **Toda tabla nueva necesita su `grant` además de su RLS.**
 
 ## Pruebas de RLS
 
-`npm test` en `apps/web` aplica las migraciones en un Postgres en memoria (PGlite) y prueba registro, medicamentos, eventos, feed, metas, grupos y `verified` (`src/shared/infrastructure/supabase/rls.test.ts`). `auth` y `storage` son dobles mínimos.
+`npm test` en `apps/web` aplica las migraciones en un Postgres en memoria (PGlite) y prueba registro, medicamentos, eventos, feed, fotos, metas, grupos y `verified` (`src/shared/infrastructure/supabase/rls.test.ts`). `auth` y `storage` son dobles mínimos.
 
-Pendiente en el proyecto real, con dos cuentas: registrarse sin código falla; A no ve medicamentos de B; A ve los eventos de un grupo compartido y no los privados; subir un avatar.
+Pendiente en el proyecto real, con dos cuentas: registrarse sin código falla; A no ve medicamentos de B; A ve los eventos de un grupo compartido y no los privados; subir un avatar; publicar una foto a un grupo y confirmar que quien no está en él no la abre; abrir el enlace de un plan sin acceso.

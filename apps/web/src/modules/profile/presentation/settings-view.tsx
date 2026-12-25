@@ -320,6 +320,9 @@ export function SettingsView() {
               <LogOut className="size-4" /> Salir
             </button>
           </section>
+          <Link href="/habitos" className="px-1 text-[13px] text-muted-foreground hover:text-foreground">
+            Hábitos y rachas →
+          </Link>
           <Link href="/labs" className="px-1 text-[13px] text-muted-foreground hover:text-foreground">
             Labs: Mi semana, retos en Stellar y tarjeta →
           </Link>

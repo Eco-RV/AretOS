@@ -4,6 +4,7 @@ import { supabase, unwrap } from "@/shared/infrastructure/supabase/client";
 import type { ActivityPublisher } from "@/modules/daily/application/daily";
 import type { ActivityItem, ActivityKind, Reaction, ReactionEmoji } from "../domain/activity";
 import type { FeedRepository } from "../application/feed";
+import { photoLinks } from "./photo";
 
 export const supabaseActivity: ActivityPublisher = {
   async publish(kind, body, payload) {
@@ -11,7 +12,7 @@ export const supabaseActivity: ActivityPublisher = {
   },
 };
 
-type Row = { id: string; actor: string; kind: string; body: string; payload: Record<string, unknown>; visibility: string; created_at: string };
+type Row = { id: string; actor: string; kind: string; body: string; payload: Record<string, unknown>; visibility: string; created_at: string; photo_path?: string | null };
 
 export const supabaseFeedRepository: FeedRepository = {
   async latest(limit, before) {
@@ -26,6 +27,7 @@ export const supabaseFeedRepository: FeedRepository = {
           emoji: string;
         }[])
       : [];
+    const links = await photoLinks(rows.flatMap((r) => (r.photo_path ? [r.photo_path] : [])));
     return rows.map(
       (r): ActivityItem => ({
         id: r.id,
@@ -35,6 +37,7 @@ export const supabaseFeedRepository: FeedRepository = {
         payload: r.payload ?? {},
         visibility: r.visibility as ActivityItem["visibility"],
         createdAt: r.created_at,
+        photo: r.photo_path ? { path: r.photo_path, url: links.get(r.photo_path) ?? null } : null,
         reactions: reactions
           .filter((x) => x.activity_id === r.id)
           .map((x): Reaction => ({ userId: x.user_id, emoji: x.emoji as ReactionEmoji })),
@@ -42,8 +45,8 @@ export const supabaseFeedRepository: FeedRepository = {
     );
   },
 
-  async post(body, visibility) {
-    unwrap(await supabase().from("activity").insert({ kind: "post", body, visibility }));
+  async post({ id, body, visibility, photoPath }) {
+    unwrap(await supabase().from("activity").insert({ id, kind: "post", body, visibility, ...(photoPath ? { photo_path: photoPath } : {}) }));
   },
 
   async remove(id) {

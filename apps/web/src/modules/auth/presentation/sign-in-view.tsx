@@ -80,7 +80,7 @@ export function SignInView() {
       <h1 className="text-[28px] leading-tight font-semibold tracking-tight">{step === "email" ? "Entrar a Aret" : "Revisá tu correo"}</h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
         {step === "email"
-          ? "Tu día, tus rachas y tu gente. Aret es solo por invitación."
+          ? "Planes con tu gente. Aret es solo por invitación."
           : `Te mandamos un código a ${email}. También podés abrir el enlace del correo.`}
       </p>
 

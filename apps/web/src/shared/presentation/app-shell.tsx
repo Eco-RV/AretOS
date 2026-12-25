@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Newspaper, Sun, Target, Users } from "lucide-react";
+import { CalendarDays, House, PartyPopper, Target, Users } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { Avatar } from "./avatar";
 
 const nav = [
-  { href: "/", label: "Hoy", icon: Sun },
+  { href: "/", label: "Inicio", icon: House },
+  { href: "/planes", label: "Planes", icon: PartyPopper },
   { href: "/calendario", label: "Calendario", icon: CalendarDays },
-  { href: "/metas", label: "Metas", icon: Target },
   { href: "/grupos", label: "Grupos", icon: Users },
-  { href: "/feed", label: "Feed", icon: Newspaper },
+  { href: "/metas", label: "Metas", icon: Target },
 ];
 
 export const focusRing = "focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";

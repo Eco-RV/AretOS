@@ -18,6 +18,22 @@ type Row = {
   event_rsvps: { user_id: string; status: string }[];
 };
 
+const COLUMNS = "*, event_rsvps(user_id, status)";
+
+const toEvent = (r: Row): CalendarEvent => ({
+  id: r.id,
+  owner: r.owner,
+  title: r.title,
+  description: r.description,
+  location: r.location,
+  startsAt: new Date(r.starts_at),
+  endsAt: r.ends_at ? new Date(r.ends_at) : null,
+  allDay: r.all_day,
+  visibility: r.visibility as EventVisibility,
+  groupId: r.group_id,
+  rsvps: (r.event_rsvps ?? []).map((x) => ({ userId: x.user_id, status: x.status as RsvpStatus })),
+});
+
 const toRow = (d: EventDraft) => ({
   title: d.title,
   description: d.description,
@@ -35,30 +51,34 @@ export const supabaseEventRepository: EventRepository = {
     const rows = unwrap(
       await supabase()
         .from("events")
-        .select("*, event_rsvps(user_id, status)")
+        .select(COLUMNS)
         .lte("starts_at", to.toISOString())
         .or(`starts_at.gte.${from.toISOString()},ends_at.gte.${from.toISOString()}`)
         .order("starts_at"),
     ) as Row[];
-    return rows.map(
-      (r): CalendarEvent => ({
-        id: r.id,
-        owner: r.owner,
-        title: r.title,
-        description: r.description,
-        location: r.location,
-        startsAt: new Date(r.starts_at),
-        endsAt: r.ends_at ? new Date(r.ends_at) : null,
-        allDay: r.all_day,
-        visibility: r.visibility as EventVisibility,
-        groupId: r.group_id,
-        rsvps: (r.event_rsvps ?? []).map((x) => ({ userId: x.user_id, status: x.status as RsvpStatus })),
-      }),
-    );
+    return rows.map(toEvent);
+  },
+
+  async sharedSince(since) {
+    const rows = unwrap(
+      await supabase()
+        .from("events")
+        .select(COLUMNS)
+        .neq("visibility", "private")
+        .or(`starts_at.gte.${since.toISOString()},ends_at.gte.${since.toISOString()}`)
+        .order("starts_at")
+        .limit(100),
+    ) as Row[];
+    return rows.map(toEvent);
+  },
+
+  async byId(id) {
+    const row = unwrap(await supabase().from("events").select(COLUMNS).eq("id", id).maybeSingle()) as Row | null;
+    return row ? toEvent(row) : null;
   },
 
   async create(d) {
-    unwrap(await supabase().from("events").insert(toRow(d)));
+    return (unwrap(await supabase().from("events").insert(toRow(d)).select("id").single()) as { id: string }).id;
   },
 
   async update(id, d) {
