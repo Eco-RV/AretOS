@@ -52,7 +52,7 @@ export function PlanView() {
   }
 
   return (
-    <div className="mx-auto max-w-[680px]">
+    <div>
       <Link href="/planes" className={`mb-4 inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-[14px] text-muted-foreground hover:text-foreground ${focusRing}`}>
         <ArrowLeft className="size-4" /> Planes
       </Link>
@@ -69,10 +69,10 @@ export function PlanView() {
           <PlanCard full event={event} me={userId} groups={groups ?? []} timeZone={profile.timezone} onChanged={reload} />
           {event.owner === userId ? (
             <div className="mt-3 flex gap-2">
-              <button onClick={() => setEditing(true)} className={`${ghostButton} h-9 text-[14px]`}>
+              <button onClick={() => setEditing(true)} className={`${ghostButton}`}>
                 <Pencil className="size-4" /> Editar
               </button>
-              <button onClick={remove} className={`${ghostButton} h-9 text-[14px] text-destructive`}>
+              <button onClick={remove} className={`${ghostButton} text-destructive`}>
                 <Trash2 className="size-4" /> Borrar
               </button>
             </div>

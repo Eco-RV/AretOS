@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { field, pillButton } from "@/shared/presentation/app-shell";
+import { Logotype, LogoTile } from "@/shared/presentation/logo";
 import { supabase, supabaseConfigured } from "@/shared/infrastructure/supabase/client";
 import { normalizeEmail, normalizeInvite, safeNext } from "../application/auth";
 import { supabaseAuth } from "../infrastructure/supabase-auth";
@@ -73,7 +74,7 @@ export function SignInView() {
 
   return (
     <Frame>
-      <h1 className="text-[28px] leading-tight font-semibold tracking-tight">{step === "email" ? "Entrar a Aret" : "Revisá tu correo"}</h1>
+      <h1 className="text-[32px] leading-tight font-semibold">{step === "email" ? "Entrar a Aret" : "Revisá tu correo"}</h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
         {step === "email"
           ? "Planes con tu gente. Aret es solo por invitación."
@@ -130,13 +131,12 @@ export function SignInView() {
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4">
-      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 size-[520px] -translate-x-1/2 rounded-full bg-brand/20 blur-[120px]" />
-      <div className="relative w-full max-w-[400px] rounded-3xl border border-border bg-card/80 p-7 backdrop-blur">
-        <svg viewBox="0 0 32 32" className="mb-6 size-9" aria-hidden>
-          <path d="M3 27 L13 9 L17 15 L20 11 L29 27 Z" fill="currentColor" />
-          <circle cx="20" cy="6" r="2.4" fill="var(--brand)" />
-        </svg>
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="w-full max-w-[420px] rounded-3xl bg-card p-7 shadow-card">
+        <div className="mb-7 flex items-center gap-3">
+          <LogoTile className="size-11" />
+          <Logotype />
+        </div>
         {children}
       </div>
     </main>

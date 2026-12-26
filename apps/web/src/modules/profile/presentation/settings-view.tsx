@@ -198,7 +198,7 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Tu perfil" subtitle={<>Así te ven en Aret. <Link href={`/u/${profile.handle}`} className="text-brand hover:underline">Ver perfil</Link></>} />
+      <PageHeader title="Tu perfil" subtitle={<>Así te ven en Aret. <Link href={`/u/${profile.handle}`} className="font-medium text-foreground underline underline-offset-4">Ver perfil</Link></>} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <form onSubmit={save} className={`${card} overflow-hidden`}>
           <div className="h-28" style={bannerStyle(d.banner, d.accent)} />
@@ -229,7 +229,7 @@ export function SettingsView() {
             </label>
 
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Color de tu estela</legend>
+              <legend className="mb-2 text-sm font-medium">Tu color en Aret</legend>
               <div className="flex flex-wrap items-center gap-2">
                 {accentPresets.map((c) => (
                   <button

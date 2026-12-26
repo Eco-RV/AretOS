@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, PartyPopper, Target, Users } from "lucide-react";
+import { CalendarDays, House, Moon, PartyPopper, Sun, Target, Users } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { Avatar } from "./avatar";
+import { Logotype, LogoTile } from "./logo";
+import { toggleTheme } from "./theme";
 
 const nav = [
   { href: "/", label: "Inicio", icon: House },
@@ -14,7 +16,7 @@ const nav = [
   { href: "/metas", label: "Metas", icon: Target },
 ];
 
-export const focusRing = "focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
+export const focusRing = "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -22,12 +24,9 @@ function isActive(pathname: string, href: string) {
 
 function Wordmark() {
   return (
-    <Link href="/" className={`flex items-center gap-2 rounded-full pr-2 ${focusRing}`}>
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <path d="M3 27 L13 9 L17 15 L20 11 L29 27 Z" fill="currentColor" />
-        <circle cx="20" cy="6" r="2.4" fill="var(--brand)" />
-      </svg>
-      <span className="text-xl font-semibold tracking-tight [font-stretch:110%]">Aret</span>
+    <Link href="/" className={`flex items-center gap-2.5 rounded-xl pr-2 ${focusRing}`}>
+      <LogoTile />
+      <Logotype />
     </Link>
   );
 }
@@ -38,43 +37,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/75 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-[1152px] items-center gap-3 px-4">
           <Wordmark />
-          <nav aria-label="Principal" className="mx-auto hidden items-center gap-1 rounded-full bg-secondary p-1 md:flex">
-            {nav.map(({ href, label, icon: Icon }) => {
+          <nav aria-label="Principal" className="ml-2 hidden items-center gap-0.5 rounded-full bg-secondary p-1 md:flex">
+            {nav.map(({ href, label }) => {
               const current = isActive(pathname, href);
               return (
                 <Link
                   key={href}
                   href={href}
                   aria-current={current ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-[15px] transition-colors ${focusRing} ${
-                    current ? "bg-accent font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground"
+                  className={`rounded-full px-4 py-1.5 text-[15px] transition-colors ${focusRing} ${
+                    current ? "bg-card font-medium text-foreground shadow-card dark:bg-background" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <Icon className={`size-[18px] ${current ? "text-brand" : ""}`} strokeWidth={current ? 2.2 : 1.8} />
                   {label}
                 </Link>
               );
             })}
           </nav>
-          <Link
-            href={`/u/${profile.handle}`}
-            className={`ml-auto flex items-center gap-2 rounded-full p-0.5 pr-1 md:ml-0 ${focusRing}`}
-            aria-label="Mi perfil"
+          <button
+            type="button"
+            aria-label="Cambiar entre tema claro y oscuro"
+            onClick={toggleTheme}
+            className={`ml-auto flex size-10 items-center justify-center rounded-full bg-secondary ${focusRing}`}
           >
-            <Avatar profile={profile} size="sm" />
-            <span className="hidden max-w-[140px] truncate text-[14px] text-muted-foreground lg:inline">@{profile.handle}</span>
+            <Sun className="hidden size-5 dark:block" />
+            <Moon className="size-5 dark:hidden" />
+          </button>
+          <Link href={`/u/${profile.handle}`} className={`rounded-full ${focusRing}`} aria-label="Mi perfil">
+            <Avatar profile={profile} />
           </Link>
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12">{children}</div>
+      <div className="mx-auto max-w-[1152px] px-4 pt-4 pb-28 sm:pt-7 md:pb-14">{children}</div>
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-3 bottom-3 z-30 flex justify-around rounded-full border border-border bg-background/85 py-1.5 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
       >
         {nav.map(({ href, label, icon: Icon }) => {
           const current = isActive(pathname, href);
@@ -83,9 +85,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={href}
               href={href}
               aria-current={current ? "page" : undefined}
-              className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] ${focusRing} ${current ? "text-foreground" : "text-muted-foreground"}`}
+              className={`flex flex-col items-center gap-0.5 rounded-xl text-[12px] ${focusRing} ${current ? "font-semibold text-foreground" : "text-muted-foreground"}`}
             >
-              <Icon className={`size-5 ${current ? "text-brand" : ""}`} strokeWidth={current ? 2.2 : 1.8} />
+              <span className={`rounded-full px-4 py-1 ${current ? "bg-secondary" : ""}`}>
+                <Icon className="size-5" />
+              </span>
               {label}
             </Link>
           );
@@ -100,7 +104,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-[28px] leading-tight font-semibold tracking-tight sm:text-[32px]">{title}</h1>
+        <h1 className="text-[34px] leading-tight font-semibold sm:text-[44px]">{title}</h1>
         {subtitle ? <p className="mt-1 text-[15px] text-muted-foreground">{subtitle}</p> : null}
       </div>
       {action}
@@ -108,9 +112,10 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export const card = "rounded-3xl border border-border bg-card";
-export const pillButton = `inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-[15px] font-semibold text-background shadow-[0_0_24px_-6px_var(--brand)] transition-shadow hover:shadow-[0_0_30px_-4px_var(--brand)] disabled:opacity-50 ${focusRing}`;
-export const ghostButton = `inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-[15px] transition-colors hover:bg-accent disabled:opacity-50 ${focusRing}`;
-export const chip = `rounded-full border border-border px-3 py-1.5 text-[14px] transition-colors hover:bg-accent aria-pressed:border-brand aria-pressed:bg-brand/15 aria-pressed:text-brand ${focusRing}`;
+export const card = "rounded-3xl bg-card shadow-card";
+const button = `inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 font-heading text-[16px] font-semibold transition-colors disabled:opacity-50 ${focusRing}`;
+export const pillButton = `${button} bg-primary text-primary-foreground hover:bg-primary/85`;
+export const ghostButton = `${button} bg-secondary text-foreground hover:bg-secondary/70`;
+export const chip = `rounded-full bg-secondary px-3 py-1.5 text-[14px] transition-colors hover:bg-secondary/70 aria-pressed:bg-primary aria-pressed:text-primary-foreground ${focusRing}`;
 export const field =
-  "h-11 w-full rounded-xl border border-input bg-input/30 px-3 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/40";
+  "h-12 w-full rounded-2xl border border-input bg-card px-4 text-[16px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40";

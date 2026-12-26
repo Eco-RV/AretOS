@@ -60,7 +60,7 @@ export function EventDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-border bg-background sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-background p-5 sm:max-w-lg sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl">{event ? "Editar" : "Nuevo"} {plan ? "plan" : "evento"}</DialogTitle>
           <DialogDescription>{plan ? "Ponele fecha y que tu gente diga si va." : "Compartilo con tu familia o tus amigos, o dejalo solo para vos."}</DialogDescription>

@@ -6,6 +6,7 @@ import { ImagePlus, MessageCircle, Trash2, X } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { isPlanId } from "@/modules/calendar/domain/plan";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
+import { inkOn } from "@/shared/domain/color";
 import { Avatar } from "@/shared/presentation/avatar";
 import { card, chip, focusRing, ghostButton, pillButton } from "@/shared/presentation/app-shell";
 import { publishPost, removePost, toggleReaction } from "../application/feed";
@@ -107,21 +108,21 @@ export function Feed() {
             </button>
           </div>
         ) : null}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-          <div className="flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 pt-1">
+          <div className="-ml-1.5 flex items-center gap-1.5">
             <label className="cursor-pointer rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-brand">
               <ImagePlus className="size-5" aria-hidden />
               <span className="sr-only">Agregar foto</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" />
             </label>
-            <button type="button" aria-pressed={visibility === "circle"} onClick={() => setVisibility("circle")} className={`${chip} py-1 text-[13px]`}>
+            <button type="button" aria-pressed={visibility === "circle"} onClick={() => setVisibility("circle")} className={`${chip} text-[13px]`}>
               Mis grupos
             </button>
-            <button type="button" aria-pressed={visibility === "members"} onClick={() => setVisibility("members")} className={`${chip} py-1 text-[13px]`}>
+            <button type="button" aria-pressed={visibility === "members"} onClick={() => setVisibility("members")} className={`${chip} text-[13px]`}>
               Toda la red
             </button>
           </div>
-          <button disabled={busy || (!text.trim() && !photo)} className={`${pillButton} ml-auto h-9`}>
+          <button disabled={busy || (!text.trim() && !photo)} className={`${pillButton} ml-auto px-4!`}>
             {busy ? "Publicando…" : "Publicar"}
           </button>
         </div>
@@ -134,43 +135,59 @@ export function Feed() {
         <div className={`${card} p-10 text-center`}>
           <p className="text-lg font-semibold">Todavía está tranquilo</p>
           <p className="mt-2 text-muted-foreground">
-            Uní a tu gente en <Link href="/grupos" className="text-brand hover:underline">Grupos</Link> y contales en qué andás.
+            Uní a tu gente en <Link href="/grupos" className="font-medium text-foreground underline underline-offset-4">Grupos</Link> y contales en qué andás.
           </p>
         </div>
       ) : (
-        <ul className={`${card} overflow-hidden`}>
+        <ul className="flex flex-col gap-3">
           {items.map((item) => {
             const p = profiles.get(item.actor);
             const isPost = item.kind === "post";
             const planId = item.kind === "event_new" && isPlanId(item.payload.event_id) ? item.payload.event_id : null;
             return (
-              <li key={item.id} className="flex gap-3 border-b border-border/60 px-4 py-4 last:border-b-0">
-                <Link href={p ? `/u/${p.handle}` : "#"} className={`shrink-0 rounded-full ${focusRing}`}>
-                  <Avatar profile={p} />
-                </Link>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px]">
-                    <Link href={p ? `/u/${p.handle}` : "#"} className="font-semibold hover:underline">
-                      {p?.displayName || p?.handle || "…"}
-                    </Link>{" "}
-                    <span className="text-muted-foreground">
-                      {p ? `@${p.handle}` : ""} · {timeAgo(item.createdAt)}
-                    </span>
-                  </p>
-                  {item.body || !isPost ? <p className={`mt-1 text-[15px] break-words whitespace-pre-line ${isPost ? "" : "text-muted-foreground"}`}>
+              <li key={item.id} className={`${card} p-3.5`}>
+                {/* La barra de quien publica, igual que en los planes. */}
+                <div
+                  className={`flex min-h-[46px] items-center gap-2.5 rounded-full pr-2 ${isPost ? "bg-secondary pl-[7px]" : ""}`}
+                  style={isPost && p ? { background: p.accent, color: inkOn(p.accent) } : undefined}
+                >
+                  <Link href={p ? `/u/${p.handle}` : "#"} className={`flex min-w-0 items-center gap-2.5 rounded-full pr-1 hover:underline ${focusRing}`}>
+                    <Avatar profile={p} size="sm" plain={isPost} />
+                    <span className="truncate font-semibold">{p?.displayName || p?.handle || "…"}</span>
+                  </Link>
+                  <span className={`shrink-0 text-[14px] ${isPost ? "" : "text-muted-foreground"}`}>{timeAgo(item.createdAt)}</span>
+                {item.actor === userId ? (
+                  <button
+                    aria-label="Borrar"
+                    onClick={async () => {
+                      try {
+                        await removePost(deps, item);
+                        setItems((xs) => xs?.filter((x) => x.id !== item.id) ?? null);
+                      } catch (err) {
+                        setError((err as Error).message);
+                      }
+                    }}
+                    className={`ml-auto rounded-full p-2 hover:bg-black/10 ${focusRing}`}
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                ) : null}
+                </div>
+                <div className="px-1">
+                  {item.body || !isPost ? <p className={`mt-2.5 text-[16px] break-words whitespace-pre-line ${isPost ? "" : "text-muted-foreground"}`}>
                     {isPost ? item.body : <>{item.kind === "streak" ? "🔥 " : item.kind === "goal_done" ? "🏆 " : item.kind === "event_new" ? "📅 " : "✅ "}{planId ? <Link href={`/planes/${planId}`} className="hover:underline">{describe(item)}</Link> : describe(item)}</>}
                   </p> : null}
                   {item.photo ? (
                     item.photo.url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- enlace firmado y temporal del bucket privado
-                      <img src={item.photo.url} alt={`Foto de ${p?.displayName || p?.handle || "tu gente"}`} loading="lazy" className="mt-3 max-h-[520px] rounded-2xl border border-border" />
+                      <img src={item.photo.url} alt={`Foto de ${p?.displayName || p?.handle || "tu gente"}`} loading="lazy" className="mt-3 max-h-[620px] w-full rounded-[20px] object-cover" />
                     ) : (
                       <p className="mt-2 text-[14px] text-muted-foreground">No pudimos cargar la foto.</p>
                     )
                   ) : null}
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     {summarizeReactions(item.reactions, userId).map((r) => (
-                      <button key={r.emoji} aria-pressed={r.mine} onClick={() => react(item, r.emoji)} className={`${chip} px-2 py-0.5 text-[13px]`}>
+                      <button key={r.emoji} aria-pressed={r.mine} onClick={() => react(item, r.emoji)} className={`${chip} px-3 font-semibold`}>
                         {r.emoji} {r.count}
                       </button>
                     ))}
@@ -199,22 +216,6 @@ export function Feed() {
                     />
                   ) : null}
                 </div>
-                {item.actor === userId ? (
-                  <button
-                    aria-label="Borrar"
-                    onClick={async () => {
-                      try {
-                        await removePost(deps, item);
-                        setItems((xs) => xs?.filter((x) => x.id !== item.id) ?? null);
-                      } catch (err) {
-                        setError((err as Error).message);
-                      }
-                    }}
-                    className={`self-start rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-destructive ${focusRing}`}
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                ) : null}
               </li>
             );
           })}

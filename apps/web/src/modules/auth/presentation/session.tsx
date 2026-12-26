@@ -22,20 +22,6 @@ export function useSession(): Session {
   return s;
 }
 
-/** Aplica el acento del perfil a toda la app. */
-export function useAccent(accent: string | undefined) {
-  useEffect(() => {
-    if (!accent) return;
-    const root = document.documentElement;
-    const prev = root.style.getPropertyValue("--brand");
-    root.style.setProperty("--brand", accent);
-    return () => {
-      if (prev) root.style.setProperty("--brand", prev);
-      else root.style.removeProperty("--brand");
-    };
-  }, [accent]);
-}
-
 type State =
   | { status: "loading" }
   | { status: "anon" }
@@ -82,7 +68,6 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   }, [state.status, router, pathname]);
 
   const ready = state.status === "ready" ? state : null;
-  useAccent(ready?.profile.accent);
 
   const refreshProfile = useCallback(async () => {
     if (state.status === "ready") await load(state.userId, state.email);
@@ -93,7 +78,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       <div className="mx-auto max-w-md px-4 py-24 text-center">
         <p className="text-lg font-semibold">Algo salió mal</p>
         <p className="mt-2 text-muted-foreground">{state.message}</p>
-        <button onClick={() => location.reload()} className="mt-6 rounded-full bg-foreground px-5 py-2 font-semibold text-background">
+        <button onClick={() => location.reload()} className="mt-6 rounded-full bg-primary px-5 py-2 font-heading font-semibold text-primary-foreground">
           Reintentar
         </button>
       </div>
