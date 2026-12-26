@@ -227,7 +227,7 @@ export function SettingsView() {
   return (
     <>
       <PageHeader title="Tu perfil" subtitle={<>Así te ven en Aret. <Link href={`/u/${profile.handle}`} className="font-medium text-foreground underline underline-offset-4">Ver perfil</Link></>} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <form onSubmit={save} className={`${card} overflow-hidden`}>
           <div className="h-28" style={bannerStyle(d.banner, d.accent)} />
           <div className="flex flex-col gap-5 p-5 sm:p-6">
