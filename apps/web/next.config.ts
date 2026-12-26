@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // La app se dibuja en el navegador (sesión de Supabase): solo se validan las rutas que exporten `instant`.
+  experimental: { instantInsights: { validationLevel: "manual-warning" } },
   // Lo del hackathon vive en /labs; los enlaces viejos (demo, README, pitch, Cavos) siguen funcionando.
   async redirects() {
     return [

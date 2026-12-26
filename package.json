@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "db:link": "supabase link",
-    "db:push": "supabase db push",
+    "db:push": "supabase db push --remote",
     "db:types": "supabase gen types typescript --linked > apps/web/src/shared/infrastructure/supabase/database.types.ts"
   },
   "devDependencies": {

@@ -9,12 +9,14 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```bash
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
-   npx supabase db push        # aplica las 10 migraciones
+   npx supabase db push --remote --dry-run   # muestra lo que falta aplicar
+   npx supabase db push --remote             # aplica las 10 migraciones
    ```
+   Sin `--remote`, la CLI apunta a la base local.
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
-4. **Correo (bloquea las invitaciones):**
-   - El SMTP por defecto de Supabase solo entrega a correos del equipo del proyecto y con un límite muy bajo por hora. Para que lleguen los códigos a familia y amigos hace falta **SMTP propio** (Authentication → Emails → SMTP Settings; p. ej. Resend, plan gratis) y subir el límite en Rate Limits.
+4. **Correo (bloquea las invitaciones), en este orden:** en el plan gratis, un proyecto nuevo no deja editar las plantillas hasta tener SMTP propio.
+   - El SMTP por defecto de Supabase solo entrega a correos del equipo del proyecto y con un límite muy bajo por hora. Para que lleguen los códigos a familia y amigos hace falta **SMTP propio** (Authentication → Emails → SMTP Settings; p. ej. Gmail con una contraseña de aplicación, o Resend con un dominio verificado) y subir el límite en Rate Limits. Si `/entrar` dice "Error sending confirmation email", revisá primero esa contraseña: va sin espacios.
    - **Email templates:** pegar `supabase/templates/codigo.html` (lleva `{{ .Token }}`) en **Magic link** y en **Confirm signup** (una cuenta nueva puede recibir la segunda), para que el correo traiga el código de 6 dígitos que pide `/entrar`.
 5. En `apps/web/.env.local`:
    ```
