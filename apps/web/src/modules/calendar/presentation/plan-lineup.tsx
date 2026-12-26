@@ -17,7 +17,7 @@ export function PlanLineup({
   lineup: Lineup;
   profiles: Map<string, Profile>;
   nameOf: (id: string) => string;
-  day: number;
+  day: number | string;
   month: string;
   time: string;
 }) {

@@ -18,7 +18,8 @@ import { Comments } from "./comments";
 const PAGE = 30;
 const deps = { repo, photos: supabasePhotos };
 
-export function Feed() {
+/** El feed general o, con `tripId`, las fotos y publicaciones de un paseo. */
+export function Feed({ tripId }: { tripId?: string }) {
   const { userId, profile } = useSession();
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [more, setMore] = useState(false);
@@ -31,10 +32,10 @@ export function Feed() {
   const profiles = useProfiles((items ?? []).map((i) => i.actor));
 
   const load = useCallback(async () => {
-    const page = await repo.latest(PAGE);
+    const page = await repo.latest(PAGE, undefined, tripId);
     setItems(page);
     setMore(page.length === PAGE);
-  }, []);
+  }, [tripId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona desde Supabase
@@ -44,7 +45,7 @@ export function Feed() {
   async function post(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const r = await publishPost(deps, { id: crypto.randomUUID(), actor: userId, body: text, visibility, photo: photo?.blob ?? null });
+    const r = await publishPost(deps, { id: crypto.randomUUID(), actor: userId, body: text, visibility: tripId ? "trip" : visibility, tripId, photo: photo?.blob ?? null });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setText("");
@@ -94,7 +95,7 @@ export function Feed() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={500}
-            placeholder="¿Qué hay de nuevo?"
+            placeholder={tripId ? "¿Qué hicieron?" : "¿Qué hay de nuevo?"}
             aria-label="Publicación"
             className="min-h-16 flex-1 resize-none bg-transparent pt-2 text-[16px] outline-none placeholder:text-muted-foreground"
           />
@@ -115,12 +116,14 @@ export function Feed() {
               <span className="sr-only">Agregar foto</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" />
             </label>
+            {tripId ? null : <>
             <button type="button" aria-pressed={visibility === "circle"} onClick={() => setVisibility("circle")} className={`${chip} text-[13px]`}>
               Mis grupos
             </button>
             <button type="button" aria-pressed={visibility === "members"} onClick={() => setVisibility("members")} className={`${chip} text-[13px]`}>
               Toda la red
             </button>
+            </>}
           </div>
           <button disabled={busy || (!text.trim() && !photo)} className={`${pillButton} ml-auto px-4!`}>
             {busy ? "Publicando…" : "Publicar"}
@@ -133,9 +136,9 @@ export function Feed() {
         <div className={`${card} h-40 animate-pulse`} />
       ) : items.length === 0 ? (
         <div className={`${card} p-10 text-center`}>
-          <p className="text-lg font-semibold">Todavía está tranquilo</p>
+          <p className="text-lg font-semibold">{tripId ? "Todavía no hay fotos" : "Todavía está tranquilo"}</p>
           <p className="mt-2 text-muted-foreground">
-            Uní a tu gente en <Link href="/grupos" className="font-medium text-foreground underline underline-offset-4">Grupos</Link> y contales en qué andás.
+            {tripId ? "Subí la primera: la ve solo el grupo del paseo." : <>Uní a tu gente en <Link href="/grupos" className="font-medium text-foreground underline underline-offset-4">Grupos</Link> y contales en qué andás.</>}
           </p>
         </div>
       ) : (
@@ -226,7 +229,7 @@ export function Feed() {
           className={`${ghostButton} mx-auto mt-4 flex`}
           onClick={async () => {
             const last = items?.[items.length - 1];
-            const page = await repo.latest(PAGE, last?.createdAt);
+            const page = await repo.latest(PAGE, last?.createdAt, tripId);
             setItems((xs) => [...(xs ?? []), ...page]);
             setMore(page.length === PAGE);
           }}

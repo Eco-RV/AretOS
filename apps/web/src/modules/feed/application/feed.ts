@@ -1,9 +1,10 @@
 import { fail, ok, type Result } from "@/shared/domain/visibility";
-import { photoPath, validateComment, validatePost, type ActivityItem, type Comment, type ReactionEmoji } from "../domain/activity";
+import { photoPath, validateComment, validatePost, type ActivityItem, type Comment, type PostAudience, type ReactionEmoji } from "../domain/activity";
 
 export type FeedRepository = {
-  latest(limit: number, before?: string): Promise<ActivityItem[]>;
-  post(p: { id: string; body: string; visibility: "circle" | "members"; photoPath: string | null }): Promise<void>;
+  /** Del feed general, o de un paseo. */
+  latest(limit: number, before?: string, tripId?: string): Promise<ActivityItem[]>;
+  post(p: { id: string; body: string; visibility: PostAudience; tripId?: string; photoPath: string | null }): Promise<void>;
   remove(id: string): Promise<void>;
   react(activityId: string, emoji: ReactionEmoji): Promise<void>;
   unreact(activityId: string, emoji: ReactionEmoji, userId: string): Promise<void>;
@@ -22,7 +23,7 @@ export type PhotoStorage = {
 
 type Deps = { repo: FeedRepository; photos: PhotoStorage };
 
-export type PostDraft = { id: string; actor: string; body: string; visibility: "circle" | "members"; photo: Blob | null };
+export type PostDraft = { id: string; actor: string; body: string; visibility: PostAudience; tripId?: string; photo: Blob | null };
 
 export async function publishPost({ repo, photos }: Deps, d: PostDraft): Promise<Result<void>> {
   const v = validatePost(d.body, d.photo !== null);
@@ -34,7 +35,7 @@ export async function publishPost({ repo, photos }: Deps, d: PostDraft): Promise
     return fail((e as Error).message);
   }
   try {
-    await repo.post({ id: d.id, body: v.value, visibility: d.visibility, photoPath: path });
+    await repo.post({ id: d.id, body: v.value, visibility: d.visibility, tripId: d.tripId, photoPath: path });
     return ok(undefined);
   } catch (e) {
     if (path) await photos.remove(path).catch(() => {});

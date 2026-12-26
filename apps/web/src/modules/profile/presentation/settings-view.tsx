@@ -320,6 +320,9 @@ export function SettingsView() {
               <LogOut className="size-4" /> Salir
             </button>
           </section>
+          <Link href="/metas" className="px-1 text-[13px] text-muted-foreground hover:text-foreground">
+            Metas →
+          </Link>
           <Link href="/habitos" className="px-1 text-[13px] text-muted-foreground hover:text-foreground">
             Hábitos y rachas →
           </Link>

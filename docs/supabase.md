@@ -9,7 +9,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```bash
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
-   npx supabase db push        # aplica las 7 migraciones
+   npx supabase db push        # aplica las 8 migraciones
    ```
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
@@ -37,6 +37,10 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 | `favorite_games`, `linked_accounts` | Juegos y cuentas (Steam, osu!, Minecraft…) | Toda la red; `verified` solo lo pone el servidor |
 | `activity`, `reactions` | Feed; una publicación puede llevar una foto (`photo_path`) | `circle` o `members` |
 | `comments` | Comentarios del feed; los borra quien comentó o quien publicó | Quien puede ver la publicación |
+| `trips`, `trip_members`, `trip_costs` | Paseos, quién va y gastos estimados | Miembros del grupo |
+| `trip_savings` | Lo que lleva ahorrado cada quien, anotado a mano | **Solo esa persona** |
+| `trip_progress` | Último avance del grupo mostrado | Nadie: sale por `trip_group_progress()` |
+| `trip_ideas`, `trip_idea_votes` | Itinerario: ideas, votos, día y orden, o descarte con motivo | Miembros del grupo |
 | Bucket `post-photos` | Fotos del feed, privado | Quien puede ver la publicación |
 
 Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo), `members` (toda la red). La RLS la hace cumplir con helpers `security definer` (`is_group_member`, `shares_group_with`, `can_see`) para no recursar sobre `group_members`.
@@ -48,6 +52,10 @@ Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo)
 Las fotos del feed se reducen y se vuelven a codificar en el navegador antes de subirlas, así que no llevan la ubicación del teléfono. Se muestran con enlaces firmados de una hora: quien tenga uno puede abrir la foto hasta que venza.
 
 Un comentario lo ve todo el que puede ver la publicación, aunque no comparta grupo con quien comentó.
+
+Aret no guarda ni mueve plata. Del ahorro de un paseo, el grupo recibe solo un porcentaje: de 10 en 10, calculado una vez al día y nada más si ahorran 3 o más personas. Con 2, el total dejaría despejar lo del otro; en vivo, bastaría mover el monto propio o un gasto para despejar la suma de los demás.
+
+Las publicaciones de un paseo (`activity.trip_id`) las ve solo su grupo y no salen en el feed general.
 
 El enlace de un plan (`/planes/<id>`) no lleva título, fecha ni lugar. Sin sesión manda a `/entrar`; sin acceso dice lo mismo que si el plan no existiera.
 

@@ -15,8 +15,9 @@ export const supabaseActivity: ActivityPublisher = {
 type Row = { id: string; actor: string; kind: string; body: string; payload: Record<string, unknown>; visibility: string; created_at: string; photo_path?: string | null; comments: { count: number }[] };
 
 export const supabaseFeedRepository: FeedRepository = {
-  async latest(limit, before) {
+  async latest(limit, before, tripId) {
     let q = supabase().from("activity").select("*, comments(count)").order("created_at", { ascending: false }).limit(limit);
+    q = tripId ? q.eq("trip_id", tripId) : q.is("trip_id", null);
     if (before) q = q.lt("created_at", before);
     const rows = unwrap(await q) as Row[];
     const ids = rows.map((r) => r.id);
@@ -46,8 +47,8 @@ export const supabaseFeedRepository: FeedRepository = {
     );
   },
 
-  async post({ id, body, visibility, photoPath }) {
-    unwrap(await supabase().from("activity").insert({ id, kind: "post", body, visibility, ...(photoPath ? { photo_path: photoPath } : {}) }));
+  async post({ id, body, visibility, tripId, photoPath }) {
+    unwrap(await supabase().from("activity").insert({ id, kind: "post", body, visibility, ...(tripId ? { trip_id: tripId } : {}), ...(photoPath ? { photo_path: photoPath } : {}) }));
   },
 
   async remove(id) {

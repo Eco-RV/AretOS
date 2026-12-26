@@ -6,13 +6,16 @@ export const reactionEmojis: ReactionEmoji[] = ["🔥", "💪", "❤️", "👏"
 
 export type Reaction = { userId: string; emoji: ReactionEmoji };
 
+export type PostAudience = "circle" | "members" | "trip";
+
 export type ActivityItem = {
   id: string;
   actor: string;
   kind: ActivityKind;
   body: string;
   payload: Record<string, unknown>;
-  visibility: "circle" | "members";
+  /** trip: solo el grupo de ese paseo. */
+  visibility: PostAudience;
   createdAt: string;
   /** url es null si la foto no se pudo cargar. */
   photo: { path: string; url: string | null } | null;

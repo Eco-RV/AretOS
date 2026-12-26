@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, Moon, PartyPopper, Sun, Target, Users } from "lucide-react";
+import { CalendarDays, House, Luggage, Moon, PartyPopper, Sun, Users } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { Avatar } from "./avatar";
 import { Logotype, LogoTile } from "./logo";
@@ -10,10 +10,10 @@ import { toggleTheme } from "./theme";
 
 const nav = [
   { href: "/", label: "Inicio", icon: House },
+  { href: "/paseos", label: "Paseos", icon: Luggage },
   { href: "/planes", label: "Planes", icon: PartyPopper },
   { href: "/calendario", label: "Calendario", icon: CalendarDays },
   { href: "/grupos", label: "Grupos", icon: Users },
-  { href: "/metas", label: "Metas", icon: Target },
 ];
 
 export const focusRing = "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
