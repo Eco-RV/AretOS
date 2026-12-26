@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { estimateCases } from "@/modules/trips/domain/estimate.cases";
 
 const migrations = fileURLToPath(new URL("../../../../../../supabase/migrations/", import.meta.url));
 
@@ -118,7 +119,7 @@ describe.each([
 
   it("sin sesión no se lee ninguna tabla", async () => {
     const tables = await rows<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'");
-    expect(tables.length).toBeGreaterThanOrEqual(15);
+    expect(tables.length).toBeGreaterThanOrEqual(22);
     await as(null);
     for (const { tablename } of tables) {
       await rejects(() => db.exec(`select * from public.${tablename}`), /permission denied for table/);
@@ -491,6 +492,205 @@ describe.each([
       await db.exec("delete from public.groups");
       await db.exec("reset role");
       expect(await members()).toEqual([]);
+    });
+  });
+
+  describe("paseos", () => {
+    const DANI = "00000000-0000-0000-0000-00000000000d";
+    const denied = /permission denied/;
+    const group = "(select id from public.groups where name = 'Familia')";
+    const trip = () => id(`insert into public.trips (group_id, destination, starts_on, ends_on, people, usd_rate) values (${group}, 'Hotel', current_date + 100, current_date + 102, 4, 500) returning id`);
+    const cost = (t: string, amount: number, currency = "CRC", split = "person") =>
+      id("insert into public.trip_costs (trip_id, category, label, amount, currency, split) values ($1, 'lodging', 'x', $2, $3, $4) returning id", [t, amount, currency, split]);
+    const go = (t: string, status = "going") => db.query("insert into public.trip_members (trip_id, status) values ($1, $2) on conflict (trip_id, user_id) do update set status = excluded.status", [t, status]);
+    const save = (t: string, saved: number) => db.query("insert into public.trip_savings (trip_id, saved) values ($1, $2) on conflict (trip_id, user_id) do update set saved = excluded.saved", [t, saved]);
+    const progress = async (t: string) => (await rows<{ p: number | null }>("select public.trip_group_progress($1) as p", [t]))[0].p;
+    const tomorrow = async () => {
+      await db.exec("reset role");
+      await db.exec("update public.trip_progress set computed_on = computed_on - 1");
+    };
+    /** Dani y Caro entran a la Familia. */
+    async function everyone() {
+      await db.exec("update public.invites set max_uses = 9");
+      await signUp(DANI, "dani@example.com", { invite_code: "RED" });
+      await db.query(`insert into public.group_members (group_id, user_id) values (${group}, $1), (${group}, $2)`, [DANI, CARO]);
+    }
+
+    it("quien no es del grupo no ve ni escribe nada", async () => {
+      await as(ANA);
+      const t = await trip();
+      await cost(t, 100);
+      const idea = await id("insert into public.trip_ideas (trip_id, title) values ($1, 'Playa') returning id", [t]);
+      await db.query("insert into public.trip_idea_votes (idea_id) values ($1)", [idea]);
+      await as(BETO);
+      expect(await rows("select id from public.trips")).toHaveLength(1);
+      await as(CARO);
+      for (const table of ["trips", "trip_members", "trip_costs", "trip_savings", "trip_ideas", "trip_idea_votes"]) {
+        expect(await rows(`select * from public.${table}`)).toEqual([]);
+      }
+      expect(await progress(t)).toBeNull();
+      await rejects(() => go(t), RLS);
+      await rejects(() => save(t, 5), RLS);
+      await rejects(() => cost(t, 5), RLS);
+      await rejects(() => db.query("insert into public.trip_ideas (trip_id, title) values ($1, 'x')", [t]), RLS);
+      await rejects(() => db.query("insert into public.trip_idea_votes (idea_id) values ($1)", [idea]), RLS);
+      await rejects(() => db.query("select public.place_idea($1, 'proposed')", [idea]), /No podés ver esa idea/);
+      await rejects(() => db.query("select public.order_ideas($1, '{}')", [t]), /No podés ver ese paseo/);
+    });
+
+    it("lo edita quien lo creó o el dueño del grupo, y no cambia de grupo ni de dueño", async () => {
+      await as(BETO);
+      const t = await trip();
+      expect(await rows("select user_id, status from public.trip_members")).toEqual([{ user_id: BETO, status: "going" }]);
+      const edit = "update public.trips set destination = 'Islandia' returning destination";
+      expect(await rows(edit)).toHaveLength(1);
+      await rejects(() => db.exec(`update public.trips set group_id = ${group}`), denied);
+      await rejects(() => db.query("update public.trips set owner = $1", [ANA]), denied);
+      await db.exec("reset role");
+      await everyone();
+      await as(CARO);
+      expect(await rows(edit)).toEqual([]);
+      expect(await rows("delete from public.trips returning id")).toEqual([]);
+      await as(ANA);
+      expect(await rows("delete from public.trips returning id")).toEqual([{ id: t }]);
+    });
+
+    it("un gasto lo cambia quien lo anotó o quien administra; el enlace solo es web", async () => {
+      await as(ANA);
+      const t = await trip();
+      await as(BETO);
+      const c = await cost(t, 100);
+      await rejects(() => db.query("update public.trip_costs set author = $1", [ANA]), denied);
+      await rejects(() => db.exec("update public.trip_costs set link = 'javascript:alert(1)'"), /check constraint/);
+      await db.exec("reset role");
+      await everyone();
+      await as(CARO);
+      expect(await rows("update public.trip_costs set amount = 1 returning id")).toEqual([]);
+      expect(await rows("delete from public.trip_costs returning id")).toEqual([]);
+      await as(ANA);
+      expect(await rows("update public.trip_costs set amount = 200 returning id")).toEqual([{ id: c }]);
+    });
+
+    it("el ahorro de cada quien solo lo ve esa persona, ni siquiera quien creó el paseo", async () => {
+      await as(ANA);
+      const t = await trip();
+      await save(t, 1000);
+      await as(BETO);
+      await save(t, 2000);
+      await save(t, 2500);
+      expect(await rows("select user_id, saved::int as saved from public.trip_savings")).toEqual([{ user_id: BETO, saved: 2500 }]);
+      expect(await rows("update public.trip_savings set saved = 0 where user_id <> auth.uid() returning trip_id")).toEqual([]);
+      await rejects(() => db.query("insert into public.trip_savings (trip_id, user_id, saved) values ($1, $2, 1)", [t, CARO]), RLS);
+      await as(ANA);
+      expect(await rows("select saved::int as saved from public.trip_savings")).toEqual([{ saved: 1000 }]);
+      await rejects(() => db.exec("select * from public.trip_progress"), denied);
+      await rejects(() => db.query("select public.trip_quota($1)", [t]), denied);
+    });
+
+    it("el avance del grupo aparece con 3 ahorrando, redondeado, y no se mueve el mismo día", async () => {
+      await everyone();
+      await as(ANA);
+      const t = await trip();
+      await cost(t, 1000);
+      await save(t, 250);
+      await as(BETO);
+      await go(t);
+      await save(t, 500);
+      await as(CARO);
+      await go(t);
+      expect(await progress(t)).toBeNull(); // van 3, ahorran 2
+      await save(t, 5000); // se topa en 1000
+      expect(await progress(t)).toBe(50); // 1750 de 3000
+      await save(t, 1);
+      await as(BETO);
+      await cost(t, 9000);
+      expect(await progress(t)).toBe(50);
+      await tomorrow();
+      await as(BETO);
+      expect(await progress(t)).toBe(0); // 751 de 30000
+      await save(t, 0);
+      expect(await progress(t)).toBeNull(); // otra vez ahorran 2, aunque haya uno guardado
+    });
+
+    it("quien no va no cuenta en el avance", async () => {
+      await everyone();
+      await as(ANA);
+      const t = await trip();
+      await cost(t, 1000);
+      for (const user of [ANA, BETO, CARO, DANI]) {
+        await as(user);
+        await go(t, user === DANI ? "no" : "going");
+        await save(t, user === DANI ? 0 : 1000);
+      }
+      expect(await progress(t)).toBe(100);
+    });
+
+    it.each(estimateCases)("la cuota de la base es la misma que la de la pantalla: $name", async ({ people, usdRate, costs, perPerson }) => {
+      await as(ANA);
+      const t = await trip();
+      await db.query("update public.trips set people = $1, usd_rate = $2", [people, usdRate]);
+      for (const c of costs) await cost(t, c.amount, c.currency, c.split);
+      await db.exec("reset role");
+      const [{ quota }] = await rows<{ quota: string | null }>("select public.trip_quota($1) as quota", [t]);
+      if (perPerson === null) expect(quota).toBeNull();
+      else expect(Number(quota)).toBeCloseTo(perPerson, 4);
+    });
+
+    it("las ideas se acomodan por día, se ordenan y se descartan con motivo", async () => {
+      await as(ANA);
+      const t = await trip();
+      const [a, b] = [await id("insert into public.trip_ideas (trip_id, title) values ($1, 'Kayak') returning id", [t]), await id("insert into public.trip_ideas (trip_id, title) values ($1, 'Spa') returning id", [t])];
+      await rejects(() => db.exec("update public.trip_ideas set status = 'planned'"), denied);
+      await as(BETO);
+      const place = (idea: string, status: string, offset: number | null, reason = "") =>
+        db.query("select public.place_idea($1, $2, current_date + $3::int, $4)", [idea, status, offset, reason]);
+      await place(a, "planned", 100);
+      await place(b, "planned", 100);
+      const order = async () => (await rows<{ title: string }>("select title from public.trip_ideas where day is not null order by position")).map((r) => r.title);
+      expect(await order()).toEqual(["Kayak", "Spa"]);
+      await db.query("select public.order_ideas($1, $2::uuid[])", [t, `{${b},${a}}`]);
+      expect(await order()).toEqual(["Spa", "Kayak"]);
+      await rejects(() => place(a, "planned", 103), /fuera del paseo/);
+      await rejects(() => place(a, "planned", null), /planned_has_day/);
+      await rejects(() => place(a, "discarded", null, " "), /discarded_has_reason/);
+      await place(a, "discarded", null, "Muy caro");
+      expect(await order()).toEqual(["Spa"]);
+      expect(await rows("delete from public.trip_ideas returning id")).toEqual([]); // las propuso Ana
+    });
+
+    it("las publicaciones del paseo y sus fotos son del grupo, no del círculo", async () => {
+      const POST = "30000000-0000-0000-0000-000000000003";
+      const path = `${ANA}/${POST}/foto.jpg`;
+      // Caro comparte otro grupo con Ana: la ve en "Mis grupos", pero no en este paseo.
+      await db.query("insert into public.groups (name, owner, invite_code) values ('Otro', $1, 'OTRO01')", [ANA]);
+      await db.query("insert into public.group_members (group_id, user_id) select id, $1 from public.groups where name = 'Otro'", [CARO]);
+      await as(ANA);
+      const t = await trip();
+      await db.query("insert into storage.objects (bucket_id, name) values ('post-photos', $1)", [path]);
+      await db.query("insert into public.activity (id, kind, visibility, trip_id, photo_path) values ($1, 'post', 'trip', $2, $3)", [POST, t, path]);
+      await rejects(() => db.query("insert into public.activity (kind, visibility, trip_id) values ('post', 'members', $1)", [t]), /activity_visibility_check/);
+      await rejects(() => db.exec("insert into public.activity (kind, visibility) values ('post', 'trip')"), /activity_visibility_check/);
+      const seen = async () => [await rows("select id from public.activity"), await rows("select name from storage.objects")].map((r) => r.length);
+      await as(BETO);
+      expect(await seen()).toEqual([1, 1]);
+      await db.query("insert into public.comments (activity_id, body) values ($1, 'Qué lindo')", [POST]);
+      await as(CARO);
+      expect(await seen()).toEqual([0, 0]);
+      expect(await rows("select id from public.comments")).toEqual([]);
+      await rejects(() => db.query("insert into public.activity (kind, visibility, trip_id) values ('post', 'trip', $1)", [t]), RLS);
+    });
+
+    it("quien sale del grupo deja de contar en los paseos que faltan", async () => {
+      await as(ANA);
+      const t = await trip();
+      const idea = await id("insert into public.trip_ideas (trip_id, title) values ($1, 'Playa') returning id", [t]);
+      await as(BETO);
+      await go(t);
+      await db.query("insert into public.trip_idea_votes (idea_id) values ($1)", [idea]);
+      await db.query("delete from public.group_members where user_id = $1", [BETO]);
+      await db.exec("reset role");
+      expect(await rows("select user_id from public.trip_members")).toEqual([{ user_id: ANA }]);
+      expect(await rows("select * from public.trip_idea_votes")).toEqual([]);
     });
   });
 

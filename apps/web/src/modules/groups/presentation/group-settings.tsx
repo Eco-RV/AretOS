@@ -75,7 +75,7 @@ export function GroupSettings({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-border bg-background sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-background p-5 sm:max-w-lg sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl">Ajustes del grupo</DialogTitle>
           <DialogDescription>Solo vos, que lo creaste, podés cambiarlos.</DialogDescription>
