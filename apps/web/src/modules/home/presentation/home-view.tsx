@@ -11,6 +11,7 @@ import { nextTrip } from "@/modules/trips/domain/trip";
 import { TripCard } from "@/modules/trips/presentation/trip-card";
 import { useTrips } from "@/modules/trips/presentation/use-trips";
 import { Feed } from "@/modules/feed/presentation/feed";
+import { WelcomeCard } from "@/modules/profile/presentation/welcome-card";
 import { toLocalDate } from "@/shared/domain/local-date";
 import { card, focusRing, ghostButton, pillButton } from "@/shared/presentation/app-shell";
 
@@ -29,6 +30,7 @@ export function HomeView() {
   return (
     <div>
       <h1 className="sr-only">Inicio</h1>
+      {profile.displayName ? null : <WelcomeCard />}
       <section aria-labelledby="proximo-paseo" className="mb-8">
         <h2 id="proximo-paseo" className="mb-2.5 text-[20px] font-semibold">
           Próximo paseo

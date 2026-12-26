@@ -1,6 +1,6 @@
 import { addDays, compare, type LocalDate } from "@/shared/domain/local-date";
 import { fail, ok, type Result } from "@/shared/domain/visibility";
-import { cleanLink } from "./link";
+import { cleanLink } from "@/shared/domain/link";
 
 export type IdeaStatus = "proposed" | "planned" | "discarded";
 export type Idea = {

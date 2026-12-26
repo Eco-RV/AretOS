@@ -1,6 +1,6 @@
 import type { LocalDate } from "@/shared/domain/local-date";
 import { fail, ok, type Result } from "@/shared/domain/visibility";
-import { cleanLink } from "./link";
+import { cleanLink } from "@/shared/domain/link";
 
 export type Currency = "CRC" | "USD";
 export type CostCategory = "flights" | "lodging" | "food" | "transport" | "extras";

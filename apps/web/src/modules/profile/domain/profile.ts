@@ -1,3 +1,4 @@
+import { cleanLink } from "@/shared/domain/link";
 import { fail, ok, type Result } from "@/shared/domain/visibility";
 
 export type Banner = "trail" | "aurora" | "grid" | "plain";
@@ -42,14 +43,47 @@ export const banners: { value: Banner; label: string }[] = [
 
 export type ProfileDraft = Pick<Profile, "handle" | "displayName" | "bio" | "accent" | "banner" | "headline" | "skills" | "openToWork" | "links">;
 
+export const toDraft = (p: Profile): ProfileDraft => ({
+  handle: p.handle,
+  displayName: p.displayName,
+  bio: p.bio,
+  accent: p.accent,
+  banner: p.banner,
+  headline: p.headline,
+  skills: p.skills,
+  openToWork: p.openToWork,
+  links: p.links,
+});
+
+export const linkKinds = [
+  { key: "instagram", label: "Instagram", base: "https://instagram.com/" },
+  { key: "x", label: "X", base: "https://x.com/" },
+  { key: "github", label: "GitHub", base: "https://github.com/" },
+  { key: "linkedin", label: "LinkedIn", base: "https://linkedin.com/in/" },
+  { key: "web", label: "Sitio web", base: null },
+] as const;
+
+/** Acepta el usuario ("@ana") o el enlace completo, y devuelve siempre un enlace web. */
+export function profileLink(key: string, value: string): Result<string> {
+  const text = value.trim();
+  const base = linkKinds.find((k) => k.key === key)?.base;
+  return cleanLink(base && /^@?[\w.-]+$/.test(text) ? base + text.replace(/^@/, "") : text);
+}
+
 export function validateProfile(draft: ProfileDraft): Result<ProfileDraft> {
   const handle = draft.handle.trim().toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(handle)) return fail("El usuario lleva 3 a 20 letras, números o _");
+  if (!draft.displayName.trim()) return fail("Poné tu nombre");
   if (draft.displayName.trim().length > 60) return fail("El nombre es muy largo");
   if (draft.bio.length > 280) return fail("La bio pasa de 280 caracteres");
   if (!/^#[0-9A-Fa-f]{6}$/.test(draft.accent)) return fail("Color inválido");
   const skills = [...new Set(draft.skills.map((s) => s.trim()).filter(Boolean))].slice(0, 20);
-  const links = Object.fromEntries(Object.entries(draft.links).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]));
+  const links: Record<string, string> = {};
+  for (const [key, value] of Object.entries(draft.links)) {
+    const link = profileLink(key, value);
+    if (!link.ok) return fail(`Revisá el enlace de ${linkKinds.find((k) => k.key === key)?.label ?? key}`);
+    if (link.value) links[key] = link.value;
+  }
   return ok({ ...draft, handle, displayName: draft.displayName.trim(), bio: draft.bio.trim(), headline: draft.headline.trim(), skills, links });
 }
 

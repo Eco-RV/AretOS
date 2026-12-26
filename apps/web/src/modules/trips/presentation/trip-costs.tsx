@@ -5,7 +5,7 @@ import { ExternalLink, Pencil, Plus } from "lucide-react";
 import type { LocalDate } from "@/shared/domain/local-date";
 import { card, focusRing, ghostButton } from "@/shared/presentation/app-shell";
 import { costCategories, costPerPerson, type Cost, type Estimate } from "../domain/estimate";
-import { linkHost } from "../domain/link";
+import { linkHost } from "@/shared/domain/link";
 import { money } from "../domain/money";
 import { goingOn, longDate, type Trip } from "../domain/trip";
 import { CostDialog } from "./cost-dialog";

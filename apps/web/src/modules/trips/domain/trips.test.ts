@@ -3,7 +3,7 @@ import { localDate } from "@/shared/domain/local-date";
 import { estimate, validateCost } from "./estimate";
 import { estimateCases } from "./estimate.cases";
 import { itinerary, moved, tripDays, type Idea } from "./itinerary";
-import { cleanLink } from "./link";
+import { cleanLink } from "@/shared/domain/link";
 import { money, parseMoney } from "./money";
 import { monthsBetween, savingsPlan } from "./savings";
 import { countdown, nextTrip, phaseOf, shiftEnd, sortTrips, tripWhatsapp, validateTrip, type Trip } from "./trip";

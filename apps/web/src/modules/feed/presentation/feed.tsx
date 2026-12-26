@@ -7,11 +7,12 @@ import { useSession } from "@/modules/auth/presentation/session";
 import { isPlanId } from "@/modules/calendar/domain/plan";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
 import { inkOn } from "@/shared/domain/color";
+import { preparePhoto } from "@/shared/infrastructure/photo";
 import { Avatar } from "@/shared/presentation/avatar";
 import { card, chip, focusRing, ghostButton, pillButton } from "@/shared/presentation/app-shell";
 import { publishPost, removePost, toggleReaction } from "../application/feed";
 import { commentsLabel, describe, reactionEmojis, summarizeReactions, timeAgo, type ActivityItem } from "../domain/activity";
-import { preparePhoto, supabasePhotos } from "../infrastructure/photo";
+import { supabasePhotos } from "../infrastructure/photo";
 import { supabaseFeedRepository as repo } from "../infrastructure/supabase-activity";
 import { Comments } from "./comments";
 

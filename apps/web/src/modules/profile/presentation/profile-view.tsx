@@ -8,9 +8,12 @@ import { useSession } from "@/modules/auth/presentation/session";
 import { GoalCard } from "@/modules/goals/presentation/goals-view";
 import type { Goal } from "@/modules/goals/domain/goal";
 import { supabaseGoalRepository } from "@/modules/goals/infrastructure/supabase-goal-repository";
+import { goingOn, longDate, sortTrips, type Trip } from "@/modules/trips/domain/trip";
+import { supabaseTripRepository } from "@/modules/trips/infrastructure/supabase-trip-repository";
+import { toLocalDate } from "@/shared/domain/local-date";
 import { Avatar } from "@/shared/presentation/avatar";
-import { card, ghostButton } from "@/shared/presentation/app-shell";
-import { gamePlatforms, type Banner, type FavoriteGame, type Profile } from "../domain/profile";
+import { card, focusRing, ghostButton } from "@/shared/presentation/app-shell";
+import { gamePlatforms, linkKinds, profileLink, type Banner, type FavoriteGame, type Profile } from "../domain/profile";
 import { profileRepository } from "../infrastructure/supabase-profile-repository";
 
 export function bannerStyle(banner: Banner, accent: string): React.CSSProperties {
@@ -30,14 +33,13 @@ export function bannerStyle(banner: Banner, accent: string): React.CSSProperties
   }
 }
 
-const linkLabels: Record<string, string> = { github: "GitHub", linkedin: "LinkedIn", x: "X", instagram: "Instagram", web: "Web" };
-
 export function ProfileView() {
   const { handle } = useParams<{ handle: string }>();
-  const { userId } = useSession();
+  const { userId, profile: session } = useSession();
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [games, setGames] = useState<FavoriteGame[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [trips, setTrips] = useState<Trip[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -45,9 +47,11 @@ export function ProfileView() {
       if (!alive) return;
       setProfile(p);
       if (!p) return;
-      const [g, gl] = await Promise.all([profileRepository.games(p.id), supabaseGoalRepository.byOwner(p.id)]);
+      const [g, gl, ts] = await Promise.all([profileRepository.games(p.id), supabaseGoalRepository.byOwner(p.id), supabaseTripRepository.mine()]);
       if (!alive) return;
       setGames(g);
+      // Son los de mis grupos: de otra persona salen solo los que compartimos.
+      setTrips(ts.filter((t) => goingOn(t).includes(p.id)));
       // La RLS ya filtra: de otra persona solo llegan las metas que comparte.
       setGoals(gl.filter((x) => x.status === "active" || x.status === "done"));
     });
@@ -65,7 +69,12 @@ export function ProfileView() {
     );
 
   const me = profile.id === userId;
-  const links = Object.entries(profile.links).filter(([, v]) => v);
+  const { upcoming, past } = sortTrips(trips, toLocalDate(new Date(), session.timezone));
+  // Los guardados antes de validar pueden venir sin https:// o no servir.
+  const links = linkKinds.flatMap(({ key, label }) => {
+    const link = profileLink(key, profile.links[key] ?? "");
+    return link.ok && link.value ? [{ label, href: link.value }] : [];
+  });
 
   return (
     <div className="mx-auto max-w-[920px]">
@@ -86,10 +95,10 @@ export function ProfileView() {
           {profile.bio ? <p className="mt-3 max-w-prose text-[15px] whitespace-pre-line">{profile.bio}</p> : null}
           {links.length ? (
             <ul className="mt-4 flex flex-wrap gap-3">
-              {links.map(([k, v]) => (
-                <li key={k}>
-                  <a href={v.startsWith("http") ? v : `https://${v}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[14px] font-medium hover:underline">
-                    <Link2 className="size-3.5" /> {linkLabels[k] ?? k}
+              {links.map(({ label, href }) => (
+                <li key={label}>
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[14px] font-medium hover:underline">
+                    <Link2 className="size-3.5" /> {label}
                   </a>
                 </li>
               ))}
@@ -108,18 +117,37 @@ export function ProfileView() {
       </section>
 
       <div className="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
-        <section aria-label="Metas">
-          <h2 className="mb-3 text-lg font-semibold">Metas {me ? "" : "compartidas"}</h2>
-          {goals.length ? (
-            <div className="flex flex-col gap-4">
-              {goals.map((g) => (
-                <GoalCard key={g.id} goal={g} editable={false} />
+        <div className="flex flex-col gap-6">
+        <section aria-labelledby="paseos">
+          <h2 id="paseos" className="mb-3 text-lg font-semibold">
+            {me ? "Tus paseos" : "Paseos con tus grupos"}
+          </h2>
+          {trips.length ? (
+            <ul className={`${card} divide-y divide-border overflow-hidden`}>
+              {[...upcoming, ...past].map((t) => (
+                <li key={t.id}>
+                  <Link href={`/paseos/${t.id}`} className={`flex flex-wrap items-baseline justify-between gap-x-4 p-4 hover:bg-secondary ${focusRing}`}>
+                    <span className="font-semibold break-words">{t.destination}</span>
+                    <span className="text-[14px] text-muted-foreground">{t.startsOn ? longDate(t.startsOn) : "Sin fecha"}</span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className={`${card} p-6 text-[14px] text-muted-foreground`}>{me ? "Todavía no tenés metas." : "No comparte metas por ahora."}</p>
+            <p className={`${card} p-6 text-[14px] text-muted-foreground`}>{me ? "Todavía no vas a ninguno." : "Todavía ninguno."}</p>
           )}
         </section>
+        {goals.length ? (
+        <section aria-label="Metas">
+          <h2 className="mb-3 text-lg font-semibold">Metas {me ? "" : "compartidas"}</h2>
+          <div className="flex flex-col gap-4">
+            {goals.map((g) => (
+              <GoalCard key={g.id} goal={g} editable={false} />
+            ))}
+          </div>
+        </section>
+        ) : null}
+        </div>
         <section className={`${card} p-5`} aria-label="Juegos favoritos">
           <h2 className="mb-3 flex items-center gap-2 font-semibold">
             <Gamepad2 className="size-5 text-brand" /> Juegos favoritos

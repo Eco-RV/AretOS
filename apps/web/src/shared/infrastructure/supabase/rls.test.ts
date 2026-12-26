@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { accentPresets } from "@/modules/profile/domain/profile";
 import { estimateCases } from "@/modules/trips/domain/estimate.cases";
 
 const migrations = fileURLToPath(new URL("../../../../../../supabase/migrations/", import.meta.url));
@@ -692,6 +693,24 @@ describe.each([
       expect(await rows("select user_id from public.trip_members")).toEqual([{ user_id: ANA }]);
       expect(await rows("select * from public.trip_idea_votes")).toEqual([]);
     });
+  });
+
+  it("un perfil nuevo no inventa el nombre y recibe un color que nadie usa", async () => {
+    const people = await rows<{ handle: string; display_name: string; accent: string }>("select handle, display_name, accent from public.profiles order by handle");
+    expect(people.map((p) => p.display_name)).toEqual(["", "", ""]);
+    expect(new Set(people.map((p) => p.accent)).size).toBe(3);
+    const [{ n }] = await rows<{ n: number }>("select count(*)::int as n from public.profiles where accent = any($1)", [`{${accentPresets.join(",")}}`]);
+    expect(n).toBe(3);
+  });
+
+  it("cada quien ve y borra solo los archivos de su avatar", async () => {
+    await as(ANA);
+    await db.query("insert into storage.objects (bucket_id, name) values ('avatars', $1)", [`${ANA}/avatar-1.jpg`]);
+    await as(BETO);
+    expect(await rows("delete from storage.objects where bucket_id = 'avatars' returning name")).toEqual([]);
+    expect(await rows("select name from storage.objects where bucket_id = 'avatars'")).toEqual([]);
+    await as(ANA);
+    expect(await rows("delete from storage.objects where bucket_id = 'avatars' returning name")).toHaveLength(1);
   });
 
   it("cada quien edita solo su perfil", async () => {

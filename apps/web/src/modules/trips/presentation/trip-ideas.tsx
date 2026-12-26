@@ -7,7 +7,7 @@ import { isLocalDate, type LocalDate } from "@/shared/domain/local-date";
 import { card, chip, field, focusRing, ghostButton, pillButton } from "@/shared/presentation/app-shell";
 import { addIdea } from "../application/trips";
 import { itinerary, moved, tripDays, type Idea } from "../domain/itinerary";
-import { linkHost } from "../domain/link";
+import { linkHost } from "@/shared/domain/link";
 import { dayTitle, type Trip } from "../domain/trip";
 import { supabaseTripRepository as repo } from "../infrastructure/supabase-trip-repository";
 

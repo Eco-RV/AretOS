@@ -1,6 +1,7 @@
 "use client";
 
 import { supabase, unwrap } from "@/shared/infrastructure/supabase/client";
+import type { AvatarStore } from "../application/avatar";
 import type { Banner, FavoriteGame, GamePlatform, Profile, ProfileDraft } from "../domain/profile";
 
 type ProfileRow = {
@@ -69,16 +70,6 @@ export const profileRepository = {
     );
   },
 
-  async uploadAvatar(id: string, file: File): Promise<string> {
-    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-    const path = `${id}/avatar-${Date.now()}.${ext}`;
-    const { error } = await supabase().storage.from("avatars").upload(path, file, { upsert: false, contentType: file.type });
-    if (error) throw new Error(error.message);
-    const url = supabase().storage.from("avatars").getPublicUrl(path).data.publicUrl;
-    unwrap(await supabase().from("profiles").update({ avatar_url: url }).eq("id", id));
-    return url;
-  },
-
   async games(owner: string): Promise<FavoriteGame[]> {
     const rows = unwrap(await supabase().from("favorite_games").select("*").eq("owner", owner).order("position")) as {
       id: string;
@@ -115,5 +106,22 @@ export const profileRepository = {
       expires_at: string;
     }[];
     return rows.map((r) => ({ code: r.code, note: r.note, uses: r.uses, maxUses: r.max_uses, expiresAt: r.expires_at }));
+  },
+};
+
+const avatars = () => supabase().storage.from("avatars");
+
+export const supabaseAvatars: AvatarStore = {
+  async upload(path, photo) {
+    const { error } = await avatars().upload(path, photo, { contentType: "image/jpeg" });
+    if (error) throw new Error("No pudimos subir la foto. Probá de nuevo.");
+    return avatars().getPublicUrl(path).data.publicUrl;
+  },
+  async setUrl(userId, url) {
+    unwrap(await supabase().from("profiles").update({ avatar_url: url }).eq("id", userId));
+  },
+  async remove(path) {
+    const { error } = await avatars().remove([path]);
+    if (error) throw new Error(error.message);
   },
 };
