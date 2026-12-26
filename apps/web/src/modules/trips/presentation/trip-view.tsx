@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Check, Copy, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { isPlanId } from "@/modules/calendar/domain/plan";
 import { Feed } from "@/modules/feed/presentation/feed";
 import type { Group } from "@/modules/groups/domain/group";
 import { supabaseGroupRepository } from "@/modules/groups/infrastructure/supabase-group-repository";
+import { ShareInvite } from "@/modules/groups/presentation/share-invite";
 import { toLocalDate } from "@/shared/domain/local-date";
 import { card, focusRing, ghostButton } from "@/shared/presentation/app-shell";
 import { estimate, type Cost } from "../domain/estimate";
 import type { Idea } from "../domain/itinerary";
-import { answerTo, phaseOf, tripLink, tripWhatsapp, type Trip } from "../domain/trip";
+import { answerTo, phaseOf, type Trip } from "../domain/trip";
 import { supabaseTripRepository as repo } from "../infrastructure/supabase-trip-repository";
 import { TripCard } from "./trip-card";
 import { TripCosts } from "./trip-costs";
@@ -31,7 +32,6 @@ export function TripView() {
   const [data, setData] = useState<Loaded | null | undefined>(undefined);
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -90,7 +90,8 @@ export function TripView() {
   const today = toLocalDate(new Date(), profile.timezone);
   const phase = phaseOf(trip, today);
   const total = estimate(costs, trip);
-  const manages = trip.owner === userId || groups?.find((g) => g.id === trip.groupId)?.owner === userId;
+  const group = groups?.find((g) => g.id === trip.groupId);
+  const manages = trip.owner === userId || group?.owner === userId;
   const memories = (
     <section aria-labelledby="recuerdo">
       <h2 id="recuerdo" className="mb-2.5 text-[24px] font-semibold">
@@ -106,20 +107,7 @@ export function TripView() {
       {alert}
       <TripCard trip={trip} me={userId} groups={groups ?? []} today={today} onChanged={reload} max={8} />
       <div className="mt-3 mb-8 flex flex-wrap gap-2">
-        <a href={tripWhatsapp(location.origin, trip.id)} target="_blank" rel="noopener noreferrer" className={ghostButton}>
-          <MessageCircle className="size-4" /> WhatsApp
-        </a>
-        <button
-          type="button"
-          onClick={async () => {
-            await navigator.clipboard.writeText(tripLink(location.origin, trip.id));
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-          className={ghostButton}
-        >
-          {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copiado" : "Copiar enlace"}
-        </button>
+        {group ? <ShareInvite groupId={group.id} groupName={group.name} path={`/paseos/${trip.id}`} message="Te invito a un paseo en Aret" /> : null}
         {manages ? (
           <>
             <button type="button" onClick={() => setEditing(true)} className={ghostButton}>

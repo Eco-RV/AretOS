@@ -8,6 +8,10 @@ export type GroupRepository = {
   update(id: string, d: GroupDraft): Promise<void>;
   remove(id: string): Promise<void>;
   join(code: string): Promise<string>;
+  /** Código de mi invitación vigente al grupo; la crea si hace falta. */
+  invite(groupId: string): Promise<string>;
+  /** Entra al grupo de una invitación. No falla si ya estaba. */
+  accept(code: string): Promise<string>;
   /** Salir, o sacar a alguien si sos el dueño. */
   removeMember(groupId: string, userId: string): Promise<void>;
   /** Devuelve el código nuevo; el anterior deja de servir. */

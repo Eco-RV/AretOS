@@ -93,8 +93,3 @@ export function shiftEnd(d: Pick<TripDraft, "startsOn" | "endsOn">, startsOn: Lo
   if (!startsOn || !d.endsOn) return null;
   return d.startsOn ? addDays(startsOn, daysBetween(d.startsOn, d.endsOn)) : d.endsOn;
 }
-
-export const tripLink = (origin: string, id: string) => `${origin}/paseos/${id}`;
-
-/** Igual que en los planes, el mensaje no lleva destino ni fechas. */
-export const tripWhatsapp = (origin: string, id: string) => `https://wa.me/?text=${encodeURIComponent(`Te paso un paseo en Aret: ${tripLink(origin, id)}`)}`;

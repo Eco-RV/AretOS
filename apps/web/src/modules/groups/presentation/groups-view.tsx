@@ -3,23 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Copy, LogOut, Plus, Settings2 } from "lucide-react";
+import { LogOut, Plus, Settings2 } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { accentPresets } from "@/modules/profile/domain/profile";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
 import { Avatar } from "@/shared/presentation/avatar";
 import { card, field, focusRing, ghostButton, PageHeader, pillButton } from "@/shared/presentation/app-shell";
 import { createGroup, joinGroup } from "../application/groups";
-import { groupKinds, inviteLink, type Group, type GroupDraft, type Member } from "../domain/group";
+import { groupKinds, type Group, type GroupDraft, type Member } from "../domain/group";
 import { supabaseGroupRepository as repo } from "../infrastructure/supabase-group-repository";
 import { GroupFields } from "./group-fields";
 import { GroupSettings } from "./group-settings";
+import { ShareInvite } from "./share-invite";
 
 const emptyDraft: GroupDraft = { name: "", kind: "friends", color: accentPresets[0] };
 
 function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChanged: () => Promise<void> }) {
   const [members, setMembers] = useState<Member[]>([]);
-  const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const profiles = useProfiles(members.map((m) => m.userId));
@@ -39,12 +39,6 @@ function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChang
     } catch (e) {
       setError((e as Error).message);
     }
-  }
-
-  async function copy() {
-    await navigator.clipboard.writeText(inviteLink(location.origin, group.inviteCode));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
   }
 
   return (
@@ -85,11 +79,9 @@ function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChang
         </ul>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          <span className="text-[13px] text-muted-foreground">Código:</span>
+          <ShareInvite groupId={group.id} groupName={group.name} message={`Te invito a “${group.name}” en Aret`} />
+          <span className="ml-auto text-[13px] text-muted-foreground">Código:</span>
           <code className="rounded-md bg-secondary px-2 py-1 font-mono text-[13px] tracking-wider">{group.inviteCode}</code>
-          <button onClick={copy} className={`${ghostButton} ml-auto h-9 text-[14px]`}>
-            {copied ? <Check className="size-4 text-brand" /> : <Copy className="size-4" />} {copied ? "Copiado" : "Copiar enlace"}
-          </button>
         </div>
         {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
       </div>
@@ -128,7 +120,7 @@ export function GroupsView() {
     const r = await createGroup(repo, draft);
     if (!r.ok) return setMsg({ tone: "error", text: r.error });
     setDraft(emptyDraft);
-    setMsg({ tone: "ok", text: `Grupo “${r.value.name}” creado. Compartí el enlace para invitar.` });
+    setMsg({ tone: "ok", text: `Grupo “${r.value.name}” creado. Tocá Invitar para sumar a tu gente.` });
     reload();
   }
 

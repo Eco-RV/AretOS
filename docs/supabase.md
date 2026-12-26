@@ -9,7 +9,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    ```bash
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
-   npx supabase db push        # aplica las 9 migraciones
+   npx supabase db push        # aplica las 10 migraciones
    ```
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
 3. **Authentication → URL Configuration**: Site URL `http://localhost:3000` (y luego el dominio de Vercel); Redirect URLs `http://localhost:3000/**` y `https://<dominio>/**`.
@@ -29,7 +29,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 | Tabla | Para qué | Quién ve |
 |---|---|---|
 | `profiles` | Perfil, acento, portada, enlaces, ganchos de talento | Toda la red (es cerrada) |
-| `invites` | Códigos de invitación | Quien los creó |
+| `invites` | Códigos de invitación; con `group_id`, también suman a ese grupo | Quien los creó |
 | `groups`, `group_members` | Familia, amigos | Miembros del grupo; lo edita su dueño, y al sacar a alguien el código cambia |
 | `habits`, `checkins` | Rutinas, medicamentos, cuidados y su check diario | Según `visibility`; **medicamentos siempre privados** (constraint) |
 | `events`, `event_rsvps` | Calendario compartido | `private`, `group`, `circle` o `members` |
@@ -56,6 +56,8 @@ Un comentario lo ve todo el que puede ver la publicación, aunque no comparta gr
 Aret no guarda ni mueve plata. Del ahorro de un paseo, el grupo recibe solo un porcentaje: de 10 en 10, calculado una vez al día y nada más si ahorran 3 o más personas. Con 2, el total dejaría despejar lo del otro; en vivo, bastaría mover el monto propio o un gasto para despejar la suma de los demás.
 
 Las publicaciones de un paseo (`activity.trip_id`) las ve solo su grupo y no salen en el feed general.
+
+**Invitar** en un grupo, un paseo o un plan da un solo enlace (`/unirme/<código>`): crea la cuenta si hace falta, suma al grupo y lleva al paseo. Dura 14 días y sirve para 20 personas; se cierra si cambia el código del grupo o si sacan a alguien. Una cuenta nueva entra al grupo al confirmar el correo: en Authentication → Providers → Email, dejar **Confirm email** encendido.
 
 El enlace de un plan (`/planes/<id>`) no lleva título, fecha ni lugar. Sin sesión manda a `/entrar`; sin acceso dice lo mismo que si el plan no existiera.
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Clock, Copy, MapPin, MessageCircle, Users } from "lucide-react";
 import type { Group } from "@/modules/groups/domain/group";
+import { ShareInvite } from "@/modules/groups/presentation/share-invite";
 import type { Profile } from "@/modules/profile/domain/profile";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
 import { toLocalDate } from "@/shared/domain/local-date";
@@ -147,9 +148,15 @@ export function PlanCard({
             </ul>
           </div>
           {over ? null : (
+            group ? (
+              <div className="flex flex-wrap gap-2">
+                <ShareInvite groupId={group.id} groupName={group.name} path={`/planes/${event.id}`} message="Te invito a un plan en Aret" />
+              </div>
+            ) : (
             <div className="grid grid-cols-2 gap-2">
               <ShareButtons id={event.id} />
             </div>
+            )
           )}
         </div>
       ) : null}

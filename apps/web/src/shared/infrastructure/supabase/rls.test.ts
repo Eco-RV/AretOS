@@ -23,7 +23,7 @@ const STUBS = `
   create schema auth;
   create schema storage;
   grant usage on schema public, extensions, auth, storage to anon, authenticated, service_role;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+  create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as
     $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -711,6 +711,103 @@ describe.each([
     expect(await rows("select name from storage.objects where bucket_id = 'avatars'")).toEqual([]);
     await as(ANA);
     expect(await rows("delete from storage.objects where bucket_id = 'avatars' returning name")).toHaveLength(1);
+  });
+
+  describe("un solo enlace para Aret y el grupo", () => {
+    const NEW = "00000000-0000-0000-0000-0000000000ee";
+    const closed = /venció o ya no sirve/;
+    const familia = "(select id from public.groups where name = 'Familia')";
+    async function invite() {
+      return (await rows<{ code: string }>(`select public.group_invite(id) as code from public.groups where name = 'Familia'`))[0].code;
+    }
+    const accept = (code: string) => db.query("select public.accept_invite($1)", [code]);
+    const uses = async (code: string) => (await rows<{ uses: number }>("select uses from public.invites where code = $1", [code]))[0].uses;
+    async function belongs(user: string) {
+      await db.exec("reset role");
+      return (await rows(`select 1 from public.group_members where user_id = $1 and group_id = ${familia}`, [user])).length === 1;
+    }
+
+    it("invita cualquiera del grupo, y compartir otra vez da el mismo código", async () => {
+      await db.query("select set_config('test.gid', id::text, true) from public.groups where name = 'Familia'");
+      await as(BETO);
+      const code = await invite();
+      expect(code).toMatch(/^[0-9A-F]{12}$/);
+      expect(await invite()).toBe(code);
+      await as(CARO);
+      await rejects(() => db.exec("select public.group_invite(current_setting('test.gid')::uuid)"), /No estás en ese grupo/);
+    });
+
+    it("quien ya tiene cuenta entra una vez, sin gastar más lugares al reabrirlo", async () => {
+      await as(ANA);
+      const code = await invite();
+      await as(CARO);
+      await accept(code.toLowerCase());
+      await accept(code);
+      expect(await belongs(CARO)).toBe(true);
+      await as(ANA);
+      expect(await uses(code)).toBe(1);
+    });
+
+    it("una cuenta nueva entra al grupo al confirmar el correo, no antes", async () => {
+      await as(ANA);
+      const code = await invite();
+      await db.exec("reset role");
+      await signUp(NEW, "nueva@example.com", { invite_code: code });
+      expect(await belongs(NEW)).toBe(false);
+      await db.query("update auth.users set email_confirmed_at = now() where id = $1", [NEW]);
+      expect(await belongs(NEW)).toBe(true);
+      await as(NEW);
+      await accept(code);
+      await db.exec("reset role");
+      expect(await uses(code)).toBe(1);
+    });
+
+    it("una invitación sin grupo no suma a ninguno", async () => {
+      await as(CARO);
+      await rejects(() => accept("RED"), closed);
+      await rejects(() => accept("NOEXISTE"), closed);
+    });
+
+    it("vencida o llena no sirve", async () => {
+      await as(ANA);
+      const code = await invite();
+      for (const change of ["uses = max_uses", "uses = 0, expires_at = now() - interval '1 minute'"]) {
+        await db.exec("reset role");
+        await db.query(`update public.invites set ${change} where code = $1`, [code]);
+        await as(CARO);
+        await rejects(() => accept(code), closed);
+      }
+    });
+
+    it("a quien sacan no le sirve ningún enlace anterior, ni suyo ni de otros", async () => {
+      await as(BETO);
+      const his = await invite();
+      await as(ANA);
+      const hers = await invite();
+      await db.query("delete from public.group_members where user_id = $1", [BETO]);
+      await as(BETO);
+      for (const code of [his, hers]) await rejects(() => accept(code), closed);
+      await as(ANA);
+      expect(await invite()).not.toBe(hers);
+    });
+
+    it("cambiar el código cierra los enlaces; quien se va solo cierra los suyos", async () => {
+      await as(BETO);
+      const his = await invite();
+      await as(ANA);
+      const hers = await invite();
+      await as(BETO);
+      await db.query("delete from public.group_members where user_id = $1", [BETO]);
+      await as(CARO);
+      await rejects(() => accept(his), closed);
+      await db.exec("savepoint antes");
+      await accept(hers);
+      await db.exec("rollback to savepoint antes");
+      await as(ANA);
+      await db.exec("select public.rotate_group_code((select id from public.groups))");
+      await as(CARO);
+      await rejects(() => accept(hers), closed);
+    });
   });
 
   it("cada quien edita solo su perfil", async () => {

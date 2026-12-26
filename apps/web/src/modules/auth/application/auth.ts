@@ -16,6 +16,13 @@ export function safeNext(value: string | null): string {
   return value && /^\/(?![/\\])/.test(value) && !/[\t\r\n]/.test(value) ? value : "/";
 }
 
+const JOIN = /^\/unirme\/([A-Za-z0-9]{6,16})(?=$|[?#])/;
+
+/** Código del enlace de invitación al que iba la persona. Con él no hace falta pedírselo. */
+export function inviteInPath(next: string): string | null {
+  return JOIN.exec(next)?.[1].toUpperCase() ?? null;
+}
+
 export function normalizeEmail(email: string): string | null {
   const e = email.trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;

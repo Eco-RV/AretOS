@@ -6,7 +6,7 @@ import { itinerary, moved, tripDays, type Idea } from "./itinerary";
 import { cleanLink } from "@/shared/domain/link";
 import { money, parseMoney } from "./money";
 import { monthsBetween, savingsPlan } from "./savings";
-import { countdown, nextTrip, phaseOf, shiftEnd, sortTrips, tripWhatsapp, validateTrip, type Trip } from "./trip";
+import { countdown, nextTrip, phaseOf, shiftEnd, sortTrips, validateTrip, type Trip } from "./trip";
 
 const d = localDate;
 const today = d("2026-12-26");
@@ -131,9 +131,5 @@ describe("paseo", () => {
 
   it("al mover la salida, conserva la duración", () => {
     expect(shiftEnd({ startsOn: d("2027-03-14"), endsOn: d("2027-03-16") }, d("2027-04-01"))).toBe("2027-04-03");
-  });
-
-  it("el mensaje para compartir no cuenta a dónde van", () => {
-    expect(decodeURIComponent(tripWhatsapp("https://aret.test", "1"))).toBe("https://wa.me/?text=Te paso un paseo en Aret: https://aret.test/paseos/1");
   });
 });

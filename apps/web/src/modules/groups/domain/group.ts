@@ -34,6 +34,7 @@ export function canRemoveMember(group: Pick<Group, "owner">, member: Pick<Member
   return group.owner === me && member.userId !== me;
 }
 
-export function inviteLink(origin: string, code: string): string {
-  return `${origin}/grupos?unirme=${encodeURIComponent(code)}`;
+/** Un solo enlace: suma a Aret y al grupo, y lleva a `path`. */
+export function joinLink(origin: string, code: string, path = "/grupos"): string {
+  return `${origin}/unirme/${encodeURIComponent(code)}${path === "/grupos" ? "" : `?ir=${encodeURIComponent(path)}`}`;
 }

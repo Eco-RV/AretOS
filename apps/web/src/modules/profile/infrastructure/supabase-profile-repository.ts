@@ -97,15 +97,16 @@ export const profileRepository = {
     return { code: row.code, expiresAt: row.expires_at };
   },
 
-  async myInvites(): Promise<{ code: string; note: string; uses: number; maxUses: number; expiresAt: string }[]> {
+  async myInvites(): Promise<{ code: string; note: string; uses: number; maxUses: number; expiresAt: string; toGroup: boolean }[]> {
     const rows = unwrap(await supabase().from("invites").select("*").order("created_at", { ascending: false })) as {
       code: string;
       note: string;
       uses: number;
       max_uses: number;
       expires_at: string;
+      group_id: string | null;
     }[];
-    return rows.map((r) => ({ code: r.code, note: r.note, uses: r.uses, maxUses: r.max_uses, expiresAt: r.expires_at }));
+    return rows.map((r) => ({ toGroup: r.group_id !== null, code: r.code, note: r.note, uses: r.uses, maxUses: r.max_uses, expiresAt: r.expires_at }));
   },
 };
 

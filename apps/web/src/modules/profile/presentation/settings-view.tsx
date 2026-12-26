@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/modules/auth/presentation/session";
 import { supabaseAuth } from "@/modules/auth/infrastructure/supabase-auth";
 import { preparePhoto } from "@/shared/infrastructure/photo";
+import { joinLink } from "@/modules/groups/domain/group";
 import { Avatar } from "@/shared/presentation/avatar";
 import { card, chip, field, focusRing, ghostButton, PageHeader, pillButton } from "@/shared/presentation/app-shell";
 import { changeAvatar } from "../application/avatar";
@@ -16,7 +17,7 @@ import { AccentPicker, PersonBar } from "./identity-fields";
 import { bannerStyle } from "./profile-view";
 import { forgetProfile } from "./use-profiles";
 
-type Invite = { code: string; note: string; uses: number; maxUses: number; expiresAt: string };
+type Invite = { code: string; note: string; uses: number; maxUses: number; expiresAt: string; toGroup: boolean };
 
 function Invites() {
   const [invites, setInvites] = useState<Invite[]>([]);
@@ -34,7 +35,7 @@ function Invites() {
       <h2 id="inv" className="font-semibold">
         Invitaciones
       </h2>
-      <p className="mt-1 text-[14px] text-muted-foreground">Aret es cerrada: solo entra quien tenga un código tuyo. Vencen en 14 días.</p>
+      <p className="mt-1 text-[14px] text-muted-foreground">Aret es cerrada: solo entra quien tenga una invitación. Vencen en 14 días. Para sumar a alguien a un grupo o a un paseo, usá Invitar ahí: es un solo enlace.</p>
       <form
         className="mt-4 flex flex-wrap gap-2"
         onSubmit={async (e) => {
@@ -66,7 +67,7 @@ function Invites() {
         <ul className="mt-4 flex flex-col gap-2">
           {invites.map((i) => {
             const expired = new Date(i.expiresAt) < new Date() || i.uses >= i.maxUses;
-            const link = typeof window !== "undefined" ? `${location.origin}/entrar?invitacion=${i.code}` : "";
+            const link = typeof window !== "undefined" ? (i.toGroup ? joinLink(location.origin, i.code) : `${location.origin}/entrar?invitacion=${i.code}`) : "";
             return (
               <li key={i.code} className={`flex items-center gap-3 rounded-xl bg-secondary px-3 py-2 ${expired ? "opacity-50" : ""}`}>
                 <code className="font-mono tracking-wider">{i.code}</code>

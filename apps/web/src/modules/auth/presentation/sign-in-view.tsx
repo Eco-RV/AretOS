@@ -5,13 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { field, pillButton } from "@/shared/presentation/app-shell";
 import { Logotype, LogoTile } from "@/shared/presentation/logo";
 import { supabase, supabaseConfigured } from "@/shared/infrastructure/supabase/client";
-import { normalizeEmail, normalizeInvite, safeNext } from "../application/auth";
+import { inviteInPath, normalizeEmail, normalizeInvite, safeNext } from "../application/auth";
 import { supabaseAuth } from "../infrastructure/supabase-auth";
 
 export function SignInView() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("siguiente"));
+  const invited = inviteInPath(next);
   const [email, setEmail] = useState("");
   const [invite, setInvite] = useState(params.get("invitacion") ?? "");
   const [isNew, setIsNew] = useState(Boolean(params.get("invitacion")));
@@ -46,7 +47,8 @@ export function SignInView() {
     setError(null);
     const mail = normalizeEmail(email);
     if (!mail) return setError("Revisá el correo.");
-    const inv = isNew ? normalizeInvite(invite) : null;
+    // Con enlace no se pregunta: a quien ya tiene cuenta, el código no le cambia nada.
+    const inv = invited ?? (isNew ? normalizeInvite(invite) : null);
     if (isNew && !inv) return setError("Necesitás un código de invitación.");
     setBusy(true);
     try {
@@ -74,10 +76,12 @@ export function SignInView() {
 
   return (
     <Frame>
-      <h1 className="text-[32px] leading-tight font-semibold">{step === "email" ? "Entrar a Aret" : "Revisá tu correo"}</h1>
+      <h1 className="text-[32px] leading-tight font-semibold">{step === "code" ? "Revisá tu correo" : invited ? "Te invitaron a Aret" : "Entrar a Aret"}</h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
         {step === "email"
-          ? "Planes con tu gente. Aret es solo por invitación."
+          ? invited
+            ? "Para planear paseos con tu gente. Poné tu correo y entrás directo, sin contraseña."
+            : "Paseos con tu gente. Aret es solo por invitación."
           : `Te mandamos un código a ${email}. También podés abrir el enlace del correo.`}
       </p>
 
@@ -87,11 +91,11 @@ export function SignInView() {
             Correo
             <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} placeholder="tu@correo.com" />
           </label>
-          <label className="flex items-center gap-2 text-[14px] text-muted-foreground">
+          {invited ? null : <label className="flex items-center gap-2 text-[14px] text-muted-foreground">
             <input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} className="size-4 accent-[var(--brand)]" />
             Es mi primera vez: tengo un código de invitación
-          </label>
-          {isNew ? (
+          </label>}
+          {isNew && !invited ? (
             <label className="flex flex-col gap-2 text-sm font-medium">
               Código de invitación
               <input value={invite} onChange={(e) => setInvite(e.target.value)} className={`${field} font-mono tracking-widest uppercase`} placeholder="A1B2C3D4" />
