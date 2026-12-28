@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LogOut, Plus, Settings2 } from "lucide-react";
+import { LogOut, PiggyBank, Plus, Settings2 } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
 import { accentPresets } from "@/modules/profile/domain/profile";
 import { useProfiles } from "@/modules/profile/presentation/use-profiles";
@@ -80,6 +80,9 @@ function GroupCard({ group, me, onChanged }: { group: Group; me: string; onChang
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
           <ShareInvite groupId={group.id} groupName={group.name} message={`Te invito a “${group.name}” en Aret`} />
+          <Link href={`/fondo/${group.id}`} className={ghostButton}>
+            <PiggyBank className="size-4" /> Fondo de viajes
+          </Link>
           <span className="ml-auto text-[13px] text-muted-foreground">Código:</span>
           <code className="rounded-md bg-secondary px-2 py-1 font-mono text-[13px] tracking-wider">{group.inviteCode}</code>
         </div>

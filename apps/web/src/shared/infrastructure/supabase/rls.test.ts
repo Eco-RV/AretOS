@@ -810,6 +810,137 @@ describe.each([
     });
   });
 
+  describe("fondo del grupo", () => {
+    const denied = /permission denied/;
+    const today = "(now() at time zone 'America/Costa_Rica')::date";
+    const fund = () => id("insert into public.group_funds (group_id) select id from public.groups returning id");
+    const add = (f: string, kind: string, member: string | null, amount: number, note = "", on = today) =>
+      id(`select public.add_fund_entry($1, $2, $3, $4, ${on}, $5) as id`, [f, kind, member, amount, note]);
+    const cancel = (e: string, reason: string) => db.query("select public.void_fund_entry($1, $2)", [e, reason]);
+    const totals = async (f: string) => (await rows<{ c: number; s: number }>("select contributed::int as c, spent::int as s from public.fund_totals($1)", [f]))[0];
+    const amounts = async () => (await rows<{ amount: number }>("select amount::int as amount from public.fund_entries order by amount")).map((r) => r.amount);
+    /** Caro entra a la Familia; Ana abre el fondo y anota 1000 de Beto, 2000 de Caro y 4000 suyos. */
+    async function started() {
+      await db.query("insert into public.group_members (group_id, user_id) select id, $1 from public.groups", [CARO]);
+      await as(ANA);
+      const f = await fund();
+      const beto = await add(f, "in", BETO, 1000);
+      await add(f, "in", CARO, 2000);
+      await add(f, "in", ANA, 4000);
+      return { f, beto };
+    }
+
+    it("lo abre solo el dueño del grupo, uno por grupo, y guarda la plata quien lo abre", async () => {
+      await as(BETO);
+      await rejects(fund, RLS);
+      await rejects(() => db.query("insert into public.group_funds (group_id, custodian) select id, $1 from public.groups", [BETO]), denied);
+      await as(ANA);
+      await fund();
+      expect(await rows("select custodian from public.group_funds")).toEqual([{ custodian: ANA }]);
+      await rejects(fund, /duplicate key/);
+      await rejects(() => db.query("update public.group_funds set custodian = $1", [BETO]), denied);
+    });
+
+    it("todos ven el total; cada quien sus aportes; quien guarda, todos", async () => {
+      const { f } = await started();
+      expect(await amounts()).toEqual([1000, 2000, 4000]);
+      await as(BETO);
+      expect(await amounts()).toEqual([1000]);
+      expect(await totals(f)).toEqual({ c: 7000, s: 0 });
+      await as(CARO);
+      expect(await amounts()).toEqual([2000]);
+    });
+
+    it("quien no es del grupo no ve nada", async () => {
+      await as(ANA);
+      const f = await fund();
+      await add(f, "in", BETO, 1000);
+      await add(f, "out", null, 300, "Reserva");
+      await as(CARO);
+      expect(await rows("select id from public.group_funds")).toEqual([]);
+      expect(await amounts()).toEqual([]);
+      expect(await totals(f)).toEqual({ c: 0, s: 0 });
+      await as(null);
+      await rejects(() => totals(f), denied);
+    });
+
+    it("solo anota y anula quien guarda la plata, y nadie toca las filas a mano", async () => {
+      const { f, beto } = await started();
+      await as(BETO);
+      await rejects(() => add(f, "in", BETO, 9), /Solo anota/);
+      await rejects(() => cancel(beto, "x"), /Solo anula/);
+      for (const user of [BETO, ANA]) {
+        await as(user);
+        await rejects(() => db.query("insert into public.fund_entries (fund_id, kind, member, amount, happened_on) values ($1, 'in', $2, 5, current_date)", [f, user]), denied);
+        await rejects(() => db.exec("update public.fund_entries set amount = 5"), denied);
+        await rejects(() => db.exec("delete from public.fund_entries"), denied);
+        await rejects(() => db.query("select public.fund_balance($1)", [f]), denied);
+      }
+    });
+
+    it("anular deja rastro para la persona y pide motivo", async () => {
+      const { f, beto } = await started();
+      await rejects(() => cancel(beto, "  "), /voided_has_reason/);
+      await cancel(beto, "Eran 1500");
+      await add(f, "in", BETO, 1500);
+      await cancel(beto, "otro motivo"); // ya anulado: no cambia
+      await as(BETO);
+      expect(await rows("select amount::int as amount, void_reason from public.fund_entries order by amount")).toEqual([
+        { amount: 1000, void_reason: "Eran 1500" },
+        { amount: 1500, void_reason: "" },
+      ]);
+      expect(await totals(f)).toEqual({ c: 7500, s: 0 });
+    });
+
+    it("los gastos los ve el grupo; una devolución, solo esa persona", async () => {
+      const { f } = await started();
+      await rejects(() => add(f, "out", null, 500), /out_has_note/);
+      await add(f, "out", null, 500, "Reserva");
+      await add(f, "refund", CARO, 700);
+      await as(BETO);
+      expect(await amounts()).toEqual([500, 1000]);
+      expect(await totals(f)).toEqual({ c: 6300, s: 500 });
+      await as(CARO);
+      expect(await amounts()).toEqual([500, 700, 2000]);
+    });
+
+    it("no sale más plata que la que hay ni se devuelve más que lo aportado", async () => {
+      const { f, beto } = await started();
+      await rejects(() => add(f, "out", null, 7001, "Hotel"), /no hay tanta plata/);
+      await rejects(() => add(f, "refund", BETO, 1001), /más de lo que aportó/);
+      await rejects(() => add(f, "in", BETO, 0), /amount/);
+      await rejects(() => add(f, "in", BETO, 5, "", `${today} + 1`), /futura/);
+      const refund = await add(f, "refund", BETO, 400);
+      await rejects(() => cancel(beto, "x"), /Anulá primero la devolución/);
+      await cancel(refund, "x");
+      await add(f, "out", null, 7000, "Hotel");
+      await rejects(() => cancel(beto, "x"), /Anulá primero la salida/);
+    });
+
+    it("quien sale del grupo deja de ver el fondo, no lo suyo, y su plata sigue contando", async () => {
+      const { f } = await started();
+      await add(f, "out", null, 500, "Reserva");
+      await db.query("delete from public.group_members where user_id = $1", [BETO]);
+      await rejects(() => add(f, "in", BETO, 5), /no está en el grupo/);
+      expect(await totals(f)).toEqual({ c: 7000, s: 500 });
+      await add(f, "refund", BETO, 1000);
+      await as(BETO);
+      expect(await rows("select id from public.group_funds")).toEqual([]);
+      expect(await amounts()).toEqual([1000, 1000]);
+      expect(await totals(f)).toEqual({ c: 0, s: 0 });
+    });
+
+    it("un grupo con movimientos no se borra; con el fondo vacío, sí", async () => {
+      await as(ANA);
+      const f = await fund();
+      await db.exec("savepoint vacio");
+      await db.exec("delete from public.groups");
+      await db.exec("rollback to savepoint vacio");
+      await add(f, "in", BETO, 1000);
+      await rejects(() => db.exec("delete from public.groups"), /fund_entries/);
+    });
+  });
+
   it("cada quien edita solo su perfil", async () => {
     await as(BETO);
     expect(await rows("update public.profiles set bio = 'hola' returning id")).toEqual([{ id: BETO }]);

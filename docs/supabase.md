@@ -10,7 +10,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    npx supabase login          # abre el navegador
    npx supabase link --project-ref <ref-del-proyecto>
    npx supabase db push --remote --dry-run   # muestra lo que falta aplicar
-   npx supabase db push --remote             # aplica las 10 migraciones
+   npx supabase db push --remote             # aplica las 11 migraciones
    ```
    Sin `--remote`, la CLI apunta a la base local.
    Alternativa sin CLI: pegar cada archivo de `supabase/migrations/` en orden en el SQL Editor.
@@ -43,6 +43,8 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
 | `trip_savings` | Lo que lleva ahorrado cada quien, anotado a mano | **Solo esa persona** |
 | `trip_progress` | Último avance del grupo mostrado | Nadie: sale por `trip_group_progress()` |
 | `trip_ideas`, `trip_idea_votes` | Itinerario: ideas, votos, día y orden, o descarte con motivo | Miembros del grupo |
+| `group_funds` | Fondo del grupo: uno por grupo, con quién guarda la plata | Miembros del grupo |
+| `fund_entries` | Aportes, devoluciones y gastos del fondo; no se editan ni se borran, se anulan con motivo | Cada quien lo suyo; los gastos, el grupo; todo, **solo quien guarda la plata** |
 | Bucket `post-photos` | Fotos del feed, privado | Quien puede ver la publicación |
 
 Visibilidad: `private` (solo yo), `circle` (quien comparte algún grupo conmigo), `members` (toda la red). La RLS la hace cumplir con helpers `security definer` (`is_group_member`, `shares_group_with`, `can_see`) para no recursar sobre `group_members`.
@@ -56,6 +58,8 @@ Las fotos del feed se reducen y se vuelven a codificar en el navegador antes de 
 Un comentario lo ve todo el que puede ver la publicación, aunque no comparta grupo con quien comentó.
 
 Aret no guarda ni mueve plata. Del ahorro de un paseo, el grupo recibe solo un porcentaje: de 10 en 10, calculado una vez al día y nada más si ahorran 3 o más personas. Con 2, el total dejaría despejar lo del otro; en vivo, bastaría mover el monto propio o un gasto para despejar la suma de los demás.
+
+Del fondo, el grupo recibe el total por `fund_totals()`, sin quién ni cuándo. El total cambia con cada aporte: en un grupo chico, mirarlo antes y después permite deducir uno. La pantalla lo avisa. Un grupo con movimientos en su fondo no se puede borrar.
 
 Las publicaciones de un paseo (`activity.trip_id`) las ve solo su grupo y no salen en el feed general.
 

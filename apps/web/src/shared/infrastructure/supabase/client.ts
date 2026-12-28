@@ -31,6 +31,7 @@ export function friendly(message: string): string {
   if (/invitaci[oó]n/i.test(message)) return message.replace(/^.*?(Aret es solo)/, "$1");
   if (/Database error saving new user/i.test(message)) return "Aret es solo por invitación: código inválido o vencido.";
   if (/row-level security/i.test(message)) return "No tenés permiso para hacer eso.";
+  if (/foreign key.*fund_entries/i.test(message)) return "Este grupo tiene un fondo con movimientos anotados: no se puede borrar.";
   if (/duplicate key.*handle/i.test(message)) return "Ese nombre de usuario ya está tomado.";
   if (/only request this after/i.test(message)) return "Ya te mandamos un código. Esperá un minuto para pedir otro.";
   if (/error sending .*(email|mail)/i.test(message)) return "No pudimos mandarte el correo. Probá de nuevo en un rato.";

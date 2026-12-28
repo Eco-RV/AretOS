@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useSession } from "@/modules/auth/presentation/session";
+import { FundLinks } from "@/modules/funds/presentation/fund-links";
 import { toLocalDate } from "@/shared/domain/local-date";
 import { card, focusRing, PageHeader, pillButton } from "@/shared/presentation/app-shell";
 import { longDate, sortTrips } from "../domain/trip";
@@ -52,6 +53,7 @@ export function TripsView() {
         }
       />
       {error ? <p role="alert" className="mb-4 text-destructive">{error}</p> : null}
+      <FundLinks groups={groups ?? []} />
       {trips === null ? (
         error ? null : <div className={`${card} h-52 animate-pulse`} />
       ) : upcoming.length === 0 ? (
