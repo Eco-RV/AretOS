@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Copy, LogOut, MessageCircle, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/modules/auth/presentation/session";
+import { passwordPath } from "@/modules/auth/application/auth";
 import { supabaseAuth } from "@/modules/auth/infrastructure/supabase-auth";
 import { preparePhoto } from "@/shared/infrastructure/photo";
 import { joinLink } from "@/modules/groups/domain/group";
@@ -321,6 +322,15 @@ export function SettingsView() {
         <div className="flex flex-col gap-4">
           <Invites />
           <Games owner={userId} />
+          <section className={`${card} flex items-center justify-between gap-3 p-5`}>
+            <div className="min-w-0">
+              <p className="text-[15px] font-medium">Contraseña</p>
+              <p className="text-[14px] text-muted-foreground">Para entrar sin esperar un correo.</p>
+            </div>
+            <Link href={passwordPath("/ajustes")} className={ghostButton}>
+              Poner o cambiar
+            </Link>
+          </section>
           <section className={`${card} flex items-center justify-between gap-3 p-5`}>
             <div className="min-w-0">
               <p className="text-[14px] text-muted-foreground">Sesión</p>

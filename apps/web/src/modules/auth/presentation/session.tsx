@@ -64,8 +64,21 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     if (state.status !== "anon") return;
     // Sin Supabase configurado (p. ej. el deploy del demo) se muestra Labs en vez de la pantalla de configuración.
     if (!supabaseConfigured) router.replace("/labs");
-    else router.replace(signInPath(pathname, window.location.search));
-  }, [state.status, router, pathname]);
+    else {
+      // Next conserva esta pantalla oculta mientras la persona entra: al volver, el estado puede ser viejo.
+      let current = true;
+      supabase()
+        .auth.getSession()
+        .then(({ data }) => {
+          if (!current) return;
+          if (data.session) load(data.session.user.id, data.session.user.email);
+          else router.replace(signInPath(pathname, window.location.search));
+        });
+      return () => {
+        current = false;
+      };
+    }
+  }, [state.status, router, pathname, load]);
 
   const ready = state.status === "ready" ? state : null;
 

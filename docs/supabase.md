@@ -24,7 +24,7 @@ Aret usa un proyecto de Supabase en la nube (no hay Docker local). El esquema vi
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable o anon key>
    ```
    Las mismas dos variables van en Vercel, después del paso 6.
-6. **Entrar primero vos, en local y antes de poner las variables en Vercel.** El primer correo que se registra funda la red, sea de quien sea. `/entrar` igual pide un código: marcá "Es mi primera vez" y escribí cualquier cosa (p. ej. `FUNDADOR`); para la primera cuenta no se valida. Desde ahí todo registro exige una invitación (Ajustes → Invitaciones).
+6. **Entrar primero vos, en local y antes de poner las variables en Vercel.** El primer correo que se registra funda la red, sea de quien sea. `/entrar` igual pide un código: tocá "Tengo una invitación" y escribí cualquier cosa (p. ej. `FUNDADOR`); para la primera cuenta no se valida. Desde ahí todo registro exige una invitación (Ajustes → Invitaciones).
 
 ## Modelo
 
@@ -62,6 +62,14 @@ Las publicaciones de un paseo (`activity.trip_id`) las ve solo su grupo y no sal
 **Invitar** en un grupo, un paseo o un plan da un solo enlace (`/unirme/<código>`): crea la cuenta si hace falta, suma al grupo y lleva al paseo. Dura 14 días y sirve para 20 personas; se cierra si cambia el código del grupo o si sacan a alguien. Una cuenta nueva entra al grupo al confirmar el correo: en Authentication → Providers → Email, dejar **Confirm email** encendido.
 
 El enlace de un plan (`/planes/<id>`) no lleva título, fecha ni lugar. Sin sesión manda a `/entrar`; sin acceso dice lo mismo que si el plan no existiera.
+
+## Ingreso
+
+- **Correo y contraseña** (mínimo 8 caracteres). El alta manda un código una sola vez, para confirmar el correo; después se entra sin esperar nada.
+- **Olvidé mi contraseña** y **Entrar con un código** usan la plantilla *Magic link*; el alta usa *Confirm signup*. La plantilla *Reset password* no se usa.
+- La contraseña que vale es la que escribió quien confirmó el correo: si alguien registró antes un correo ajeno, la suya deja de servir.
+- En Ajustes, **Poner o cambiar** contraseña: así la suman las cuentas creadas solo con código.
+- En Supabase conviene subir el mínimo a 8 (Authentication → Providers → Email); si no, solo lo exige la pantalla.
 
 ## Permisos
 

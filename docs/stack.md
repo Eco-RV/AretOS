@@ -8,7 +8,7 @@ Decidido el 2026-12-08 para la Pura Vida Hackathon (Stellar). Criterio: terminar
 | 2 | Frontend | Next.js (App Router, TypeScript) | Ecosistema React para una UI pulida y rápida |
 | 3 | Estilos y UI | Tailwind CSS + shadcn/ui | Base sobria y accesible, fácil de llevar al estilo propio |
 | 4 | Backend | Rust con Axum (`apps/api`) | El verificador mueve dinero: Rust da estabilidad y comparte lenguaje con el contrato |
-| 5 | Datos | ~~Supabase fuera del MVP (2026-12-08)~~ → **Supabase en la nube** (2026-12-10): auth por código al correo, Postgres con RLS y Storage para avatares. Esquema en `supabase/migrations/` | La app pasa de demo a red diaria para el círculo cercano: necesita cuentas, datos compartidos y permisos reales. Sin Docker local por consumo de RAM |
+| 5 | Datos | ~~Supabase fuera del MVP (2026-12-08)~~ → **Supabase en la nube** (2026-12-10): auth con correo y contraseña (código al correo para confirmar y recuperar), Postgres con RLS y Storage para avatares. Esquema en `supabase/migrations/` | La app pasa de demo a red diaria para el círculo cercano: necesita cuentas, datos compartidos y permisos reales. Sin Docker local por consumo de RAM |
 | 6 | Stellar | `@stellar/stellar-sdk` + Stellar Wallets Kit | El patrocinador firma desde Freighter, xBull, Albedo u otras; el cliente del contrato se arma en el navegador con `contract.Client` |
 | 7 | Integraciones | GitHub GraphQL (`contributionCalendar`) desde Axum con token del servidor; sin token, el calendario público del perfil. Entrenos con registro manual | El verificador no depende de datos del navegador. Strava solo si sobra tiempo |
 | 8 | Deploy | Vercel (web) + Render (API, Dockerfile) | Gratis y sin tarjeta. Render se duerme tras 15 min: despertarlo antes del demo |

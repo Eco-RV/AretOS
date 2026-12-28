@@ -32,6 +32,10 @@ export function friendly(message: string): string {
   if (/Database error saving new user/i.test(message)) return "Aret es solo por invitación: código inválido o vencido.";
   if (/row-level security/i.test(message)) return "No tenés permiso para hacer eso.";
   if (/duplicate key.*handle/i.test(message)) return "Ese nombre de usuario ya está tomado.";
+  if (/only request this after/i.test(message)) return "Ya te mandamos un código. Esperá un minuto para pedir otro.";
+  if (/error sending .*(email|mail)/i.test(message)) return "No pudimos mandarte el correo. Probá de nuevo en un rato.";
+  if (/password.*(weak|easy to guess|pwned)|weak.*password/i.test(message)) return "Esa contraseña es muy fácil de adivinar. Probá con otra.";
+  if (/password should/i.test(message)) return "Esa contraseña no alcanza: probá una más larga, con letras y números.";
   if (/rate limit/i.test(message)) return "Demasiados intentos. Esperá un momento.";
   return message;
 }
